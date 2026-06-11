@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>鎌ケ谷協働クエスト 〜ペアルと挑む、まち課題〜</title>
+<meta name="description" content="鎌ケ谷市を舞台に、協働でまちを守りぬくサバイバルすごろく（要件定義書v1.4準拠）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* ================================================================
+   鎌ケ谷協働クエスト v1.4 — デザイントークン（要件定義書 第6章準拠）
+   アートディレクション:「梨畑の絵本ボードゲーム」× サバイバルの緊張感
+================================================================ */
+:root{
+  --pear:#F4C95D; --pear-deep:#E0A93A;
+  --leaf:#7CA982; --leaf-deep:#4F7D5C;
+  --sky:#A8D3E6;  --sky-deep:#7FB6D2;
+  --cream:#FBF6EC; --cream-deep:#F1E6D0;
+  --soil:#6B4F3A; --soil-light:#9C7B5F;
+  --pink:#F2A0A0; --bad:#E2766B; --gold:#F7B733;
+  --kizuna:#E8806A;
+  --shadow:0 6px 0 rgba(107,79,58,.18);
+  --font-disp:'Zen Maru Gothic',sans-serif;
+  --font-body:'M PLUS Rounded 1c',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--font-body);color:var(--soil);
+  background:
+    radial-gradient(circle at 12% 18%, rgba(244,201,93,.16) 0 56px, transparent 57px),
+    radial-gradient(circle at 85% 30%, rgba(124,169,130,.14) 0 70px, transparent 71px),
+    radial-gradient(circle at 70% 85%, rgba(244,201,93,.13) 0 48px, transparent 49px),
+    linear-gradient(160deg,#EAF3E3 0%,#F6EFDC 55%,#F3E7CE 100%);
+  display:flex;justify-content:center;overflow:hidden;user-select:none;-webkit-user-select:none;
+}
+#app{position:relative;width:min(100vw,480px);height:100dvh;background:var(--cream);
+  background-image:repeating-linear-gradient(45deg,rgba(107,79,58,.02) 0 2px,transparent 2px 9px);
+  box-shadow:0 0 60px rgba(107,79,58,.25);overflow:hidden;display:flex;flex-direction:column}
+@media(min-width:520px){#app{height:min(100dvh,940px);margin:auto 0;border-radius:28px;border:8px solid #fff}}
+
+/* 夕暮れ警告（元気度20以下） */
+#dusk{position:absolute;inset:0;pointer-events:none;z-index:18;opacity:0;transition:opacity 1.2s;
+  background:linear-gradient(180deg,rgba(120,60,90,.22),rgba(220,120,60,.20) 60%,rgba(80,40,60,.3));mix-blend-mode:multiply}
+#app.danger #dusk{opacity:1}
+#app.danger .hud-genki{animation:dangerpulse 1.4s ease-in-out infinite}
+@keyframes dangerpulse{0%,100%{box-shadow:var(--shadow)}50%{box-shadow:0 0 0 4px rgba(226,118,107,.45),var(--shadow)}}
+
+/* ---------- 共通 ---------- */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden}
+.screen.active{display:flex}
+button{font-family:var(--font-disp);cursor:pointer;border:none;background:none;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:17px;letter-spacing:.05em;color:#fff;
+  background:linear-gradient(180deg,var(--pear),var(--pear-deep));padding:13px 28px;border-radius:999px;
+  box-shadow:0 5px 0 #B9852A,0 10px 18px rgba(107,79,58,.22);text-shadow:0 1px 2px rgba(107,79,58,.35);
+  transition:transform .12s,box-shadow .12s;min-height:50px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #B9852A}
+.btn.green{background:linear-gradient(180deg,#8FBC95,#5E8E6A);box-shadow:0 5px 0 #46704F,0 10px 18px rgba(107,79,58,.22)}
+.btn.green:active{box-shadow:0 1px 0 #46704F}
+.btn.blue{background:linear-gradient(180deg,#8FBADB,#4A6FA5);box-shadow:0 5px 0 #38567F}
+.btn.blue:active{box-shadow:0 1px 0 #38567F}
+.btn.ghost{background:#fff;color:var(--soil);box-shadow:0 4px 0 var(--cream-deep);text-shadow:none;border:2px solid var(--cream-deep);font-size:14px;padding:9px 20px;min-height:44px}
+.btn.small{font-size:13.5px;padding:9px 16px;min-height:44px}
+.btn:disabled{filter:grayscale(.6);opacity:.5;pointer-events:none}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--cream-deep);color:var(--soil-light)}
+ruby rt{font-size:.5em;color:var(--soil-light);font-weight:700}
+body.no-furi ruby rt{display:none}
+
+/* ---------- タイトル ---------- */
+#scr-title{align-items:center;text-align:center;background:linear-gradient(180deg,#BCE0EF 0%,#DCEEDC 46%,#F8F1DF 100%)}
+.cloud{position:absolute;left:0;width:120px;height:40px;background:#fff;border-radius:999px;opacity:var(--o,.9);
+  animation:cloudmove var(--d,44s) linear infinite;will-change:transform}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:52px;height:52px;left:18px;top:-22px}
+.cloud::after{width:38px;height:38px;left:60px;top:-14px}
+@keyframes cloudmove{from{transform:translateX(-220px) scale(var(--s,1))}to{transform:translateX(calc(100vw + 540px)) scale(var(--s,1))}}
+@media(min-width:520px){@keyframes cloudmove{from{transform:translateX(-220px) scale(var(--s,1))}to{transform:translateX(700px) scale(var(--s,1))}}}
+.title-hill{position:absolute;bottom:0;left:-10%;width:120%;height:22dvh;background:radial-gradient(120% 130% at 50% 130%,var(--leaf) 0%,#8FB892 70%,transparent 71%)}
+.title-logo{margin-top:6dvh;position:relative;z-index:2}
+.logo-sub{font-family:var(--font-disp);font-weight:700;font-size:12.5px;letter-spacing:.28em;color:var(--leaf-deep);background:#fff;padding:5px 16px;border-radius:999px;box-shadow:var(--shadow);display:inline-block}
+.logo-main{font-family:var(--font-disp);font-weight:900;font-size:clamp(36px,10.6vw,50px);line-height:1.18;margin-top:13px;color:var(--soil);text-shadow:0 3px 0 #fff,0 6px 0 rgba(107,79,58,.12)}
+.logo-main .hl{color:var(--leaf-deep)}.logo-main .hl2{color:var(--pear-deep)}
+.logo-tag{font-weight:700;font-size:13.5px;color:var(--soil-light);margin-top:7px;letter-spacing:.1em}
+.best-pill{margin-top:10px;display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--gold);color:var(--pear-deep);font-family:var(--font-disp);font-weight:900;font-size:14px;border-radius:999px;padding:6px 18px;box-shadow:var(--shadow)}
+.title-pearu{width:min(44vw,190px);margin-top:1dvh;z-index:2;animation:gentlefloat 4.8s ease-in-out infinite}
+@keyframes gentlefloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes bobble{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-11px) rotate(2deg)}}
+.title-menu{z-index:3;margin-top:auto;margin-bottom:4.5dvh;display:flex;flex-direction:column;gap:12px;align-items:center;width:100%}
+.title-opts{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+.opt-toggle{font-family:var(--font-disp);font-weight:700;font-size:12.5px;background:#fff;border-radius:999px;padding:9px 15px;box-shadow:0 3px 0 rgba(107,79,58,.15);color:var(--soil-light);min-height:44px}
+.opt-toggle.on{background:var(--leaf);color:#fff;box-shadow:0 3px 0 var(--leaf-deep)}
+.title-credit{font-size:9.5px;color:var(--soil-light);z-index:3;margin-bottom:9px;opacity:.8;padding:0 14px;line-height:1.6}
+
+/* ---------- ゲームHUD ---------- */
+#scr-game{background:transparent}
+.hud{display:flex;gap:7px;padding:9px 9px 5px;z-index:5}
+.hud-month{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:6px 10px;min-width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid var(--cream-deep)}
+.hud-month .m-big{font-family:var(--font-disp);font-weight:900;font-size:23px;line-height:1;color:var(--leaf-deep)}
+.hud-month .m-small{font-size:9.5px;font-weight:800;color:var(--soil-light);margin-top:3px;white-space:nowrap}
+.hud-genki{flex:1;background:#fff;border-radius:16px;box-shadow:var(--shadow);border:2px solid var(--cream-deep);display:flex;align-items:center;gap:7px;padding:4px 10px 4px 4px}
+#genki-tree{width:58px;height:58px;flex:none}
+.genki-meter{flex:1}
+.genki-label{font-size:9.5px;font-weight:800;color:var(--soil-light);display:flex;justify-content:space-between}
+.genki-bar{height:14px;border-radius:999px;background:var(--cream-deep);margin-top:3px;overflow:hidden}
+.genki-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#9CCB9F,var(--leaf-deep));transition:width .8s cubic-bezier(.3,1.4,.5,1)}
+.genki-fill.mid{background:linear-gradient(90deg,var(--pear),var(--pear-deep))}
+.genki-fill.low{background:linear-gradient(90deg,#F0B9A2,var(--bad))}
+.genki-num{font-family:var(--font-disp);font-weight:900;font-size:20px;color:var(--leaf-deep);min-width:36px;text-align:right}
+.hud-sub{display:flex;z-index:5;gap:7px;padding:0 9px 4px;align-items:center}
+.hud-pill{font-size:10.5px;font-weight:800;background:#fff;border-radius:999px;padding:5px 11px;box-shadow:0 3px 0 rgba(107,79,58,.12);color:var(--soil-light);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.hud-pill b{color:var(--soil)}
+.kizuna-pill{border:2px solid var(--kizuna);color:var(--kizuna)}
+.kizuna-pill b{color:var(--kizuna);font-family:var(--font-disp);font-size:14px}
+.hand-area{margin-left:auto;display:flex;gap:5px}
+.hand-card{width:46px;height:58px;border-radius:9px;background:linear-gradient(160deg,#fff,#FDF3DC);border:2px solid var(--pear-deep);
+  box-shadow:0 3px 0 rgba(185,133,42,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;animation:cardpop .4s cubic-bezier(.3,1.6,.5,1)}
+.hand-card svg{width:26px;height:26px}
+.hand-card .hc-name{font-size:7px;font-weight:900;line-height:1.1;text-align:center;color:var(--soil)}
+.hand-card.empty{background:rgba(255,255,255,.5);border:2px dashed var(--cream-deep);box-shadow:none}
+.hand-card.empty::after{content:"カード";font-size:7.5px;color:var(--soil-light);font-weight:800}
+@keyframes cardpop{from{transform:scale(.3) rotate(-12deg)}to{transform:scale(1) rotate(0)}}
+
+/* ---------- コース（96マス・縦スクロール絵巻） ---------- */
+.board-wrap{flex:1;position:relative;overflow-y:auto;overflow-x:hidden;margin:2px 8px 4px;border-radius:22px;
+  border:3px solid #fff;box-shadow:inset 0 0 26px rgba(107,79,58,.12),var(--shadow);scroll-behavior:smooth;background:#DCEEDC}
+.board-wrap::-webkit-scrollbar{width:0}
+#board-svg{width:100%;display:block}
+.goal-flash{animation:goalglow 1.6s ease-in-out infinite}
+@keyframes goalglow{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* ---------- 課題トレイ ---------- */
+.tray{display:flex;gap:7px;overflow-x:auto;padding:5px 10px;min-height:74px;align-items:center;z-index:6}
+.tray::-webkit-scrollbar{height:0}
+.tray-empty{font-size:11.5px;font-weight:800;color:var(--soil-light);padding:8px 6px}
+.t-chip{flex:none;width:118px;background:#fff;border:2.5px solid var(--leaf);border-radius:14px;padding:6px 8px;cursor:pointer;
+  box-shadow:0 3px 0 rgba(107,79,58,.12);animation:cardpop .4s;position:relative}
+.t-chip .tc-top{display:flex;align-items:center;gap:5px}
+.t-chip .tc-ico{font-size:21px}
+.t-chip .tc-name{font-size:9px;font-weight:900;line-height:1.25}
+.t-chip .tc-meta{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
+.t-chip .mini{font-size:8px;font-weight:900;border-radius:99px;padding:1px 6px;background:var(--cream-deep);color:var(--soil-light)}
+.t-chip.mission{border-color:var(--gold);background:#FFFBEF}
+.t-chip.koji{border-color:var(--bad)}
+.t-chip.koji .mini.kj{background:#F8DBD7;color:var(--bad)}
+.t-chip .mini.dl{background:#FDEBC0;color:#B9852A}
+.t-chip .mini.lock{background:#E8E2F2;color:#6B5B95}
+
+/* ---------- フッター ---------- */
+.footer{display:flex;align-items:center;gap:9px;padding:4px 11px 10px;min-height:100px;z-index:6}
+.roulette-area{position:relative;width:98px;height:98px;flex:none}
+#roulette-svg{width:98px;height:106px;filter:drop-shadow(0 5px 5px rgba(107,79,58,.25))}
+.roulette-hint{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);font-size:9.5px;font-weight:800;color:#fff;background:var(--soil);padding:2px 9px;border-radius:999px;white-space:nowrap;animation:bobble 1.6s infinite}
+.footer-msg{flex:1;background:#fff;border-radius:16px;border:2px solid var(--cream-deep);box-shadow:var(--shadow);padding:8px 11px;display:flex;align-items:center;gap:8px;min-height:80px}
+.footer-pearu{width:50px;height:50px;flex:none}
+.footer-text{font-size:12.5px;font-weight:700;line-height:1.55}
+.footer-text .accent{color:var(--leaf-deep)}
+.footer-text .warn{color:var(--bad)}
+.action-row{position:absolute;right:12px;bottom:128px;z-index:8;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+
+/* ---------- シート/モーダル ---------- */
+.modal-bg{position:absolute;inset:0;z-index:20;background:rgba(80,60,40,.45);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+.modal-bg.show{display:flex;animation:fadein .25s}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.sheet{width:100%;max-height:88%;overflow-y:auto;background:var(--cream);border-radius:26px 26px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));
+  box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:sheetup .35s cubic-bezier(.3,1.2,.4,1)}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet::-webkit-scrollbar{width:0}
+.sheet-grip{width:46px;height:5px;border-radius:99px;background:var(--cream-deep);margin:0 auto 12px}
+.sheet h2{font-family:var(--font-disp);font-weight:900;font-size:19px;text-align:center;line-height:1.4}
+.sheet h2 .pre{display:block;font-size:10.5px;letter-spacing:.22em;color:var(--leaf-deep)}
+.task-card{background:#fff;border-radius:18px;border:2px solid var(--cream-deep);padding:13px;margin-top:12px;box-shadow:0 4px 0 rgba(107,79,58,.08)}
+.task-desc{font-size:12.5px;line-height:1.8;margin-top:10px;background:var(--cream);border-radius:13px;padding:10px 12px}
+.pearu-say{display:flex;gap:8px;margin-top:11px;align-items:flex-start}
+.pearu-say svg{width:42px;height:42px;flex:none}
+.pearu-bubble{flex:1;background:#FDEDED;border:2px solid var(--pink);border-radius:4px 15px 15px 15px;padding:8px 11px;font-size:11.5px;font-weight:700;line-height:1.7}
+.partner-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:9px;margin-top:12px}
+.p-card{background:#fff;border-radius:16px;border:3px solid var(--cream-deep);padding:8px 5px 7px;text-align:center;cursor:pointer;transition:.15s;position:relative;box-shadow:0 4px 0 rgba(107,79,58,.08)}
+.p-card svg{width:60px;height:60px}
+.p-card .p-name{font-family:var(--font-disp);font-weight:900;font-size:11.5px;margin-top:2px}
+.p-card .p-role{font-size:9px;font-weight:700;color:#fff;border-radius:999px;padding:1px 7px;display:inline-block;margin-top:2px}
+.p-card .p-sub{font-size:8.5px;font-weight:700;color:var(--soil-light);margin-top:2px;line-height:1.4}
+.p-card .p-trust{font-size:9.5px;margin-top:2px;letter-spacing:1px;color:var(--pink);min-height:12px}
+.p-card.selected{border-color:var(--pear-deep);transform:translateY(-4px) scale(1.04);box-shadow:0 8px 0 rgba(224,169,58,.35)}
+.p-card.selected::after{content:"✓";position:absolute;top:-9px;right:-7px;width:25px;height:25px;border-radius:50%;background:var(--pear-deep);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+.p-card.hint::before{content:"✦ おすすめ";position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:8.5px;font-weight:900;background:var(--gold);color:#fff;padding:2px 7px;border-radius:99px;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.18);animation:bobble 1.4s infinite;z-index:2}
+.p-card.tired{filter:grayscale(.85);opacity:.55;pointer-events:none}
+.p-card.tired::after{content:"おやすみ中";position:absolute;top:42%;left:50%;transform:translate(-50%,-50%) rotate(-8deg);background:var(--soil);color:#fff;font-size:9px;font-weight:900;padding:3px 9px;border-radius:99px;opacity:.95}
+.expert-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:9px;margin-top:12px}
+.e-card{background:linear-gradient(165deg,#fff,#FDF3DC);border:3px solid var(--pear-deep);border-radius:14px;padding:10px 6px;text-align:center;cursor:pointer;box-shadow:0 4px 0 rgba(185,133,42,.35);transition:.15s;position:relative}
+.e-card svg{width:46px;height:46px}
+.e-card .e-name{font-family:var(--font-disp);font-weight:900;font-size:11px;margin-top:3px}
+.e-card .e-desc{font-size:8.5px;font-weight:700;color:var(--soil-light);line-height:1.45;margin-top:2px}
+.e-card.selected{transform:translateY(-4px) scale(1.05);border-color:var(--kizuna);box-shadow:0 8px 0 rgba(232,128,106,.3)}
+.sheet-actions{display:flex;gap:9px;justify-content:center;margin-top:15px;flex-wrap:wrap}
+.solo-link{font-size:11.5px;font-weight:800;color:var(--soil-light);text-decoration:underline;padding:10px;display:inline-block;cursor:pointer}
+
+/* ---------- 結果・バナー・エンディング ---------- */
+#scr-result{align-items:center;justify-content:center;background:rgba(70,55,38,.55);z-index:30;backdrop-filter:blur(3px)}
+.result-card{width:87%;max-width:380px;background:var(--cream);border-radius:28px;padding:24px 18px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:popin .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes popin{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+.result-rank{font-family:var(--font-disp);font-weight:900;font-size:33px;line-height:1.2}
+.result-rank.s{color:var(--pear-deep);text-shadow:0 0 18px rgba(247,183,51,.6)}
+.result-rank.a{color:var(--leaf-deep)}.result-rank.c{color:var(--soil-light)}.result-rank.f{color:var(--bad)}
+.result-chars{display:flex;justify-content:center;margin:11px 0 4px;min-height:74px;align-items:flex-end}
+.result-chars svg{width:72px;height:72px;animation:charjump 2.4s ease-in-out infinite alternate}
+.result-chars svg:nth-child(2){animation-delay:.4s}.result-chars svg:nth-child(3){animation-delay:.8s}
+@keyframes charjump{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.result-chars.sad svg{animation:none;filter:saturate(.7)}
+.result-nums{display:flex;justify-content:center;gap:14px;margin-top:7px}
+.rn{font-family:var(--font-disp);font-weight:900;font-size:18px}
+.rn.g{color:var(--leaf-deep)}.rn.g.minus{color:var(--bad)}.rn.k{color:var(--kizuna)}
+.result-learn{font-size:12px;font-weight:700;line-height:1.8;background:#fff;border-radius:15px;padding:11px 13px;margin-top:12px;text-align:left;border:2px dashed var(--leaf)}
+.result-learn .lh{font-size:9.5px;letter-spacing:.2em;color:var(--leaf-deep);font-weight:900;display:block;margin-bottom:3px}
+.banner{position:absolute;inset:0;z-index:40;display:none;align-items:center;justify-content:center;pointer-events:none}
+.banner.show{display:flex}
+.banner-inner{background:linear-gradient(90deg,transparent,rgba(255,255,255,.96) 18%,rgba(255,255,255,.96) 82%,transparent);width:100%;text-align:center;padding:24px 0;animation:bannerin 1.9s cubic-bezier(.2,.9,.3,1) both}
+@keyframes bannerin{0%{transform:translateX(110%);opacity:0}18%{transform:translateX(0);opacity:1}82%{transform:translateX(0);opacity:1}100%{transform:translateX(-110%);opacity:0}}
+.banner-month{font-family:var(--font-disp);font-weight:900;font-size:38px;color:var(--leaf-deep);line-height:1.1}
+.banner-note{font-size:13px;font-weight:800;color:var(--soil-light);margin-top:4px}
+#scr-end{background:linear-gradient(180deg,#FFE9B8 0%,#FBF6EC 45%,#E4EFD9 100%);align-items:center;text-align:center;overflow-y:auto;padding:26px 18px 40px}
+#scr-end.lose{background:linear-gradient(180deg,#D9C0CE 0%,#EFE3D4 50%,#E0DACB 100%)}
+.end-stars{display:flex;gap:10px;justify-content:center;margin:12px 0 4px}
+.end-star{font-size:42px;filter:grayscale(1) opacity(.3);transform:scale(.6)}
+.end-star.lit{filter:none;animation:starpop .55s cubic-bezier(.3,1.8,.5,1) both}
+.end-star:nth-child(2).lit{animation-delay:.3s}.end-star:nth-child(3).lit{animation-delay:.6s}
+@keyframes starpop{from{transform:scale(.3) rotate(-30deg)}to{transform:scale(1) rotate(0)}}
+.end-title{font-family:var(--font-disp);font-weight:900;font-size:26px;line-height:1.4}
+.end-grade{font-family:var(--font-disp);font-weight:900;font-size:17px;color:var(--pear-deep);background:#fff;border-radius:999px;padding:7px 22px;display:inline-block;margin-top:9px;box-shadow:var(--shadow)}
+.end-best{font-family:var(--font-disp);font-weight:900;font-size:13px;color:#fff;background:var(--kizuna);border-radius:999px;padding:5px 16px;display:inline-block;margin-top:8px;animation:bobble 1.4s infinite}
+.end-summary{background:#fff;border-radius:18px;padding:14px;margin-top:15px;width:100%;max-width:360px;text-align:left;box-shadow:var(--shadow)}
+.end-row{display:flex;justify-content:space-between;font-weight:800;font-size:13.5px;padding:6px 4px;border-bottom:2px dashed var(--cream-deep)}
+.end-row:last-child{border:none}
+.end-row b{color:var(--leaf-deep)}
+.mirai{background:#fff;border-radius:18px;padding:14px;margin-top:13px;width:100%;max-width:360px;box-shadow:var(--shadow)}
+.mirai h3{font-family:var(--font-disp);font-size:13px;color:var(--leaf-deep);margin-bottom:8px;text-align:center}
+.mirai-row{display:flex;align-items:center;gap:8px;margin:7px 0}
+.mirai-row .ml{font-size:10.5px;font-weight:800;width:108px;text-align:left;line-height:1.35}
+.mirai-bar{flex:1;height:13px;border-radius:99px;background:var(--cream-deep);overflow:hidden}
+.mirai-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#9CCB9F,var(--leaf-deep));width:0;transition:width 1.2s cubic-bezier(.3,1.2,.4,1)}
+.end-real{background:#FFF8E6;border:2px solid var(--pear);border-radius:18px;padding:13px 15px;margin-top:13px;max-width:360px;font-size:12px;font-weight:700;line-height:1.9;text-align:left}
+.end-real h3{font-family:var(--font-disp);font-size:13.5px;color:var(--pear-deep);margin-bottom:4px}
+
+/* ---------- ずかん ---------- */
+#scr-zukan{background:var(--cream);overflow-y:auto;padding:16px 14px 40px}
+.zukan-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--cream);padding:6px 0 10px;z-index:2}
+.zukan-head h2{font-family:var(--font-disp);font-weight:900;font-size:20px}
+.zukan-rate{font-size:12.5px;font-weight:900;color:var(--leaf-deep);background:#fff;border-radius:99px;padding:6px 13px;box-shadow:var(--shadow)}
+.zukan-sec{font-family:var(--font-disp);font-weight:900;font-size:14px;margin:16px 0 8px;color:var(--leaf-deep);display:flex;align-items:center;gap:7px}
+.zukan-sec::after{content:"";flex:1;height:3px;border-radius:9px;background:repeating-linear-gradient(90deg,var(--cream-deep) 0 8px,transparent 8px 14px)}
+.zukan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.z-item{background:#fff;border-radius:14px;border:2px solid var(--cream-deep);padding:8px 4px;text-align:center;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.z-item svg{width:40px;height:40px}
+.z-item .z-name{font-size:9px;font-weight:800;line-height:1.35}
+.z-item.locked .z-q{width:40px;height:40px;border-radius:50%;background:var(--cream-deep);display:flex;align-items:center;justify-content:center;font-family:var(--font-disp);font-weight:900;font-size:19px;color:var(--soil-light)}
+.z-mame{grid-column:1/-1;text-align:left;flex-direction:row;justify-content:flex-start;gap:9px;padding:9px 12px;min-height:0}
+.z-mame .z-name{font-size:11px;line-height:1.6}
+
+/* ---------- エフェクト ---------- */
+.confetti{position:absolute;width:10px;height:10px;z-index:60;pointer-events:none;animation:confall linear forwards}
+@keyframes confall{to{transform:translateY(110dvh) rotate(720deg);opacity:.6}}
+.float-pts{position:absolute;z-index:50;font-family:var(--font-disp);font-weight:900;font-size:22px;pointer-events:none;animation:floatup 1.3s ease-out forwards;text-shadow:0 2px 0 #fff,0 0 10px #fff}
+@keyframes floatup{from{transform:translateY(0);opacity:1}to{transform:translateY(-64px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="dusk"></div>
+
+<!-- ============ タイトル ============ -->
+<div class="screen active" id="scr-title">
+  <div class="cloud" style="top:8%;--d:95s;--s:1;--o:.9;animation-delay:-12s"></div>
+  <div class="cloud" style="top:21%;--d:130s;--s:.68;--o:.7;animation-delay:-64s"></div>
+  <div class="cloud" style="top:4%;--d:170s;--s:.5;--o:.55;animation-delay:-110s"></div>
+  <div class="cloud" style="top:15%;--d:112s;--s:.82;--o:.78;animation-delay:-38s"></div>
+  <div class="title-hill"></div>
+  <div class="title-logo">
+    <span class="logo-sub">鎌ケ谷市 協働のためのアクションプラン22</span>
+    <h1 class="logo-main">鎌ケ谷<span class="hl">協働</span>クエスト<br><span style="font-size:.44em;letter-spacing:.04em">〜ペアルと<span class="hl2">挑</span>むまち課題〜</span></h1>
+    <p class="logo-tag">まちを守りぬいて、1年後の春へ。</p>
+    <div class="best-pill" id="best-pill" style="display:none">🏅 きずなベスト <span id="best-num">0</span>pt</div>
+  </div>
+  <div class="title-pearu" id="title-pearu"></div>
+  <div class="title-menu">
+    <button class="btn" id="btn-start" style="font-size:20px;padding:15px 44px">▶ ぼうけんを はじめる</button>
+    <div class="title-opts">
+      <button class="opt-toggle on" id="tg-easy">むずかしさ：かんたん</button>
+      <button class="opt-toggle on" id="tg-furi">ふりがな：ON</button>
+      <button class="opt-toggle" id="tg-zukan-t">📖 ずかん</button>
+    </div>
+  </div>
+  <p class="title-credit">試作版 v1.4 ｜ 個人情報は収集しません（記録はこの端末の中だけ）<br>キャラクター「ペアル」は試作用の仮称・仮デザインです</p>
+</div>
+
+<!-- ============ ゲーム ============ -->
+<div class="screen" id="scr-game">
+  <div class="hud">
+    <div class="hud-month">
+      <div class="m-big" id="hud-month">4月</div>
+      <div class="m-small">ゴールまで <b id="hud-left">95</b>マス</div>
+    </div>
+    <div class="hud-genki">
+      <svg id="genki-tree" viewBox="0 0 100 100"></svg>
+      <div class="genki-meter">
+        <div class="genki-label"><span>まちの<ruby>元気度<rt>げんきど</rt></ruby></span><span id="genki-state"></span></div>
+        <div class="genki-bar"><div class="genki-fill" id="genki-fill" style="width:100%"></div></div>
+      </div>
+      <div class="genki-num" id="genki-num">100</div>
+    </div>
+  </div>
+  <div class="hud-sub">
+    <div class="hud-pill kizuna-pill">🤝 きずな <b id="kizuna-num">0</b>pt</div>
+    <div class="hud-pill" id="pill-tasks">課題 <b id="task-count">0</b>/<span id="task-limit">6</span></div>
+    <div class="hud-pill" id="btn-zukan-g" style="cursor:pointer">📖</div>
+    <div class="hand-area" id="hand-area"></div>
+  </div>
+  <div class="board-wrap" id="board-wrap"><svg id="board-svg"></svg></div>
+  <div class="tray" id="tray"></div>
+  <div class="footer">
+    <div class="roulette-area" id="roulette-area">
+      <svg id="roulette-svg" viewBox="0 0 98 106"></svg>
+      <div class="roulette-hint" id="roulette-hint">タップしてね！</div>
+    </div>
+    <div class="footer-msg">
+      <div class="footer-pearu" id="footer-pearu"></div>
+      <div class="footer-text" id="footer-text"></div>
+    </div>
+  </div>
+  <div class="action-row" id="action-row" style="display:none">
+    <button class="btn green" id="btn-challenge">🤝 課題にちょうせん</button>
+    <button class="btn blue small" id="btn-search">🔍 専門家をさがす</button>
+    <button class="btn ghost small" id="btn-rest">😴 休む（−3）</button>
+  </div>
+</div>
+
+<div class="banner" id="banner"><div class="banner-inner"><div class="banner-month" id="banner-month"></div><div class="banner-note" id="banner-note"></div></div></div>
+<div class="modal-bg" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="screen" id="scr-result"><div class="result-card" id="result-card"></div></div>
+<div class="screen" id="scr-end"></div>
+<div class="screen" id="scr-zukan"></div>
+
+</div><!-- /#app -->
+<script>
+"use strict";
+/* ================================================================
+   鎌ケ谷協働クエスト v1.4 — サバイバル型96マス
+   要件定義書v1.4準拠。データは将来 /data/*.json へ外部化想定。
+   ※「ペアル」は試作用の仮称・仮デザイン。採用時は商標等の確認を行うこと。
+================================================================ */
+const F = s => s.replace(/\{([^|{}]+)\|([^|{}]+)\}/g,'<ruby>$1<rt>$2</rt></ruby>');
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+const skin='#FCE3C8', line='#6B4F3A';
+
+/* ====================== キャラクターアート ====================== */
+/* ペアル（仮）— 梨の妖精×協働の相棒。緑のスカーフがトレードマーク */
+function pearuSVG(mood='normal',size=100){
+  const eyes={
+    normal:`<circle cx="38" cy="50" r="5.4" fill="${line}"/><circle cx="62" cy="50" r="5.4" fill="${line}"/><circle cx="40" cy="48" r="1.9" fill="#fff"/><circle cx="64" cy="48" r="1.9" fill="#fff"/>`,
+    happy:`<path d="M33 50 q5 -7 10 0" stroke="${line}" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M57 50 q5 -7 10 0" stroke="${line}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+    worry:`<circle cx="38" cy="51" r="4.8" fill="${line}"/><circle cx="62" cy="51" r="4.8" fill="${line}"/><path d="M31 42 l12 3 M69 42 l-12 3" stroke="${line}" stroke-width="2.6" stroke-linecap="round"/>`,
+    sad:`<path d="M33 53 q5 6 10 0" stroke="${line}" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M57 53 q5 6 10 0" stroke="${line}" stroke-width="3.2" fill="none" stroke-linecap="round"/><ellipse cx="68" cy="58" rx="2.6" ry="4" fill="#A8D3E6"/>`,
+    cheer:`<path d="M33 48 q5 -8 10 0" stroke="${line}" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M57 48 q5 -8 10 0" stroke="${line}" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M19 28 l6 6 M85 28 l-6 6 M52 14 l0 8" stroke="#F7B733" stroke-width="3.4" stroke-linecap="round"/>`
+  }[mood];
+  const mouth={
+    normal:`<path d="M44 62 q6 5 12 0" stroke="${line}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    happy:`<path d="M41 60 q9 11 18 0 z" fill="#D96A5F" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/>`,
+    worry:`<path d="M45 64 q5 -3 10 0" stroke="${line}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    sad:`<path d="M44 65 q6 -5 12 0" stroke="${line}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    cheer:`<path d="M40 58 q10 14 20 0 z" fill="#D96A5F" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/>`
+  }[mood];
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-label="ペアル">
+  <defs><radialGradient id="pg" cx="42%" cy="30%" r="78%">
+    <stop offset="0%" stop-color="#F5E48F"/><stop offset="55%" stop-color="#E9CE62"/><stop offset="100%" stop-color="#CCA93E"/>
+  </radialGradient></defs>
+  <ellipse cx="50" cy="93" rx="25" ry="5" fill="rgba(107,79,58,.15)"/>
+  <path d="M50 10 C37 10 26 24 24 42 C22 62 31 88 50 88 C69 88 78 62 76 42 C74 24 63 10 50 10 Z" fill="url(#pg)" stroke="${line}" stroke-width="3"/>
+  <path d="M50 11 q-2 -7 3 -11" stroke="#7A5A3A" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M53 3 q13 -4 15 7 q-12 5 -15 -7z" fill="#7CA982" stroke="${line}" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M50 6 q-12 -6 -16 4 q11 6 16 -4z" fill="#9CCB9F" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/>
+  <ellipse cx="36" cy="24" rx="9" ry="13" fill="rgba(255,255,255,.35)" transform="rotate(-18 36 24)"/>
+  <path d="M28 70 q22 12 44 0 l2 7 q-24 12 -48 0z" fill="#5E8E6A" stroke="${line}" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M62 75 l9 9 l-12 -1z" fill="#5E8E6A" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/>
+  <circle cx="29" cy="58" r="6" fill="#F2A0A0" opacity=".8"/><circle cx="71" cy="58" r="6" fill="#F2A0A0" opacity=".8"/>
+  <ellipse cx="19" cy="55" rx="6.5" ry="9" fill="url(#pg)" stroke="${line}" stroke-width="2.6" transform="rotate(24 19 55)"/>
+  <ellipse cx="81" cy="55" rx="6.5" ry="9" fill="url(#pg)" stroke="${line}" stroke-width="2.6" transform="rotate(-24 81 55)"/>
+  ${eyes}${mouth}</svg>`;
+}
+
+/* 協働パートナー5人（v1.1から継承した手描きSVGポートレート） */
+function portrait(inner,ring,bg){
+  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="${bg}"/><circle cx="50" cy="50" r="47" fill="none" stroke="${ring}" stroke-width="5"/>
+  <clipPath id="pc${ring.replace('#','')}"><circle cx="50" cy="50" r="44.5"/></clipPath><g clip-path="url(#pc${ring.replace('#','')})">${inner}</g></svg>`;
+}
+const PARTNER_ART={
+  jichikai:portrait(`<path d="M14 100 q8 -34 36 -34 q28 0 36 34z" fill="#5E8E6A"/><path d="M40 70 h20 v14 h-20z" fill="#FBF6EC"/><path d="M14 100 q8 -34 36 -34 q28 0 36 34z" fill="none" stroke="${line}" stroke-width="2.6"/><rect x="61" y="78" width="20" height="11" rx="3" fill="#F4C95D" stroke="${line}" stroke-width="2" transform="rotate(-12 71 83)"/><text x="71" y="86" font-size="6.5" font-weight="900" fill="${line}" text-anchor="middle" transform="rotate(-12 71 83)">自治会</text><circle cx="50" cy="44" r="23" fill="${skin}" stroke="${line}" stroke-width="2.6"/><path d="M28 38 q3 -17 22 -17 q19 0 22 17 q-7 -7 -22 -7 q-15 0 -22 7z" fill="#E8E4DC" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/><path d="M33 40 h11 M56 40 h11" stroke="#C9C2B4" stroke-width="5.5" stroke-linecap="round"/><circle cx="40" cy="47" r="2.8" fill="${line}"/><circle cx="60" cy="47" r="2.8" fill="${line}"/><path d="M44 58 q6 5 12 0" stroke="${line}" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M46 52 h8" stroke="#C9C2B4" stroke-width="4.5" stroke-linecap="round"/><circle cx="33" cy="54" r="4" fill="#F2A0A0" opacity=".6"/><circle cx="67" cy="54" r="4" fill="#F2A0A0" opacity=".6"/>`,'#5E8E6A','#DFF0E2'),
+  npo:portrait(`<path d="M16 100 q8 -32 34 -32 q26 0 34 32z" fill="#F08A4B" stroke="${line}" stroke-width="2.6"/><path d="M43 76 l7 6 l7 -6 q4 4 0 8 l-7 6 l-7 -6 q-4 -4 0 -8z" fill="#fff"/><path d="M72 30 q14 4 10 22 q-4 16 -14 18 l-4 -10 q9 -4 9 -14 q0 -10 -6 -12z" fill="#8A5A33" stroke="${line}" stroke-width="2.4"/><circle cx="50" cy="45" r="23" fill="${skin}" stroke="${line}" stroke-width="2.6"/><path d="M27 44 q-2 -22 23 -22 q25 0 23 22 q-4 -10 -10 -12 q2 5 0 8 q-8 -10 -22 -8 q-10 2 -14 12z" fill="#A06B3C" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="80" cy="28" r="5" fill="#F4C95D" stroke="${line}" stroke-width="2"/><circle cx="41" cy="48" r="3" fill="${line}"/><circle cx="59" cy="48" r="3" fill="${line}"/><circle cx="42" cy="47" r="1" fill="#fff"/><circle cx="60" cy="47" r="1" fill="#fff"/><path d="M43 57 q7 8 14 0 z" fill="#D96A5F" stroke="${line}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="33" cy="54" r="4.5" fill="#F2A0A0" opacity=".7"/><circle cx="67" cy="54" r="4.5" fill="#F2A0A0" opacity=".7"/>`,'#F08A4B','#FDEBDD'),
+  jigyosha:portrait(`<path d="M15 100 q8 -33 35 -33 q27 0 35 33z" fill="#4A6FA5" stroke="${line}" stroke-width="2.6"/><path d="M38 70 l24 0 l-3 30 l-18 0z" fill="#F6EDD8" stroke="${line}" stroke-width="2.2"/><circle cx="50" cy="84" r="7" fill="#F4C95D" stroke="${line}" stroke-width="2"/><circle cx="50" cy="46" r="23" fill="${skin}" stroke="${line}" stroke-width="2.6"/><path d="M27 40 q4 -16 23 -16 q19 0 23 16 l-46 0z" fill="#E8C9A0" stroke="${line}" stroke-width="2.4"/><path d="M26 38 q24 -10 48 0 l0 9 q-24 -8 -48 0z" fill="#fff" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/><path d="M30 40 l5 4 M40 38 l4 5 M55 38 l4 5 M65 40 l4 4" stroke="#D9D2C2" stroke-width="2"/><circle cx="41" cy="51" r="2.8" fill="${line}"/><circle cx="59" cy="51" r="2.8" fill="${line}"/><path d="M40 60 q10 7 20 0 q-4 7 -10 7 q-6 0 -10 -7z" fill="#5A4030" stroke="${line}" stroke-width="2" stroke-linejoin="round"/><path d="M44 58 q6 4 12 0" stroke="#D96A5F" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="33" cy="57" r="4" fill="#F2A0A0" opacity=".6"/><circle cx="67" cy="57" r="4" fill="#F2A0A0" opacity=".6"/>`,'#4A6FA5','#DEE8F4'),
+  gyosei:portrait(`<path d="M16 100 q8 -33 34 -33 q26 0 34 33z" fill="#3D5A80" stroke="${line}" stroke-width="2.6"/><path d="M44 68 l6 8 l6 -8 l-3 26 l-6 0z" fill="#fff" stroke="${line}" stroke-width="2"/><path d="M50 76 l3 5 l-3 14 l-3 -14z" fill="#7FB6D2" stroke="${line}" stroke-width="1.8"/><rect x="60" y="78" width="17" height="12" rx="2.5" fill="#fff" stroke="${line}" stroke-width="2"/><text x="68.5" y="86.5" font-size="6" font-weight="900" fill="#3D5A80" text-anchor="middle">市役所</text><circle cx="50" cy="44" r="22" fill="${skin}" stroke="${line}" stroke-width="2.6"/><path d="M29 40 q1 -18 21 -18 q20 0 21 18 q-6 -8 -21 -8 q-15 0 -21 8z" fill="#3A2E26" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/><rect x="32" y="42" width="15" height="11" rx="5" fill="rgba(168,211,230,.4)" stroke="${line}" stroke-width="2.4"/><rect x="53" y="42" width="15" height="11" rx="5" fill="rgba(168,211,230,.4)" stroke="${line}" stroke-width="2.4"/><path d="M47 47 h6" stroke="${line}" stroke-width="2.4"/><circle cx="39.5" cy="48" r="2.6" fill="${line}"/><circle cx="60.5" cy="48" r="2.6" fill="${line}"/><path d="M45 60 q5 4 10 0" stroke="${line}" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="32" cy="55" r="3.6" fill="#F2A0A0" opacity=".55"/><circle cx="68" cy="55" r="3.6" fill="#F2A0A0" opacity=".55"/>`,'#3D5A80','#DCE6F0'),
+  gakko:portrait(`<path d="M15 100 q9 -32 35 -32 q26 0 35 32z" fill="#B07AA0" stroke="${line}" stroke-width="2.6"/><path d="M41 70 q9 7 18 0 l0 30 l-18 0z" fill="#F6EDD8" stroke="${line}" stroke-width="2"/><circle cx="50" cy="80" r="2" fill="#B07AA0"/><circle cx="50" cy="89" r="2" fill="#B07AA0"/><circle cx="50" cy="20" r="9" fill="#D8D4CC" stroke="${line}" stroke-width="2.4"/><circle cx="50" cy="45" r="22" fill="${skin}" stroke="${line}" stroke-width="2.6"/><path d="M28 46 q-2 -20 22 -20 q24 0 22 20 q-5 -11 -22 -11 q-17 0 -22 11z" fill="#D8D4CC" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/><rect x="33" y="44" width="14" height="10" rx="5" fill="rgba(255,255,255,.5)" stroke="${line}" stroke-width="2.2"/><rect x="53" y="44" width="14" height="10" rx="5" fill="rgba(255,255,255,.5)" stroke="${line}" stroke-width="2.2"/><path d="M47 48 h6 M33 50 q-6 4 -7 12 M67 50 q6 4 7 12" stroke="${line}" stroke-width="2" fill="none"/><path d="M37 50 q3 -4 6 0 M57 50 q3 -4 6 0" stroke="${line}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M44 59 q6 6 12 0" stroke="${line}" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="33" cy="55" r="4" fill="#F2A0A0" opacity=".6"/><circle cx="67" cy="55" r="4" fill="#F2A0A0" opacity=".6"/>`,'#B07AA0','#F0E2EC')
+};
+const PARTNERS={
+  jichikai:{id:'jichikai',name:'田中会長',role:'{自治会|じちかい}',color:'#5E8E6A',strong:'ゴミ・{防犯|ぼうはん}・{防災|ぼうさい}'},
+  npo:{id:'npo',name:'みらいさん',role:'NPO',color:'#F08A4B',strong:'{福祉|ふくし}・{見守|みまも}り・イベント'},
+  jigyosha:{id:'jigyosha',name:'梨本店長',role:'{事業者|じぎょうしゃ}',color:'#4A6FA5',strong:'{資金|しきん}・{物流|ぶつりゅう}・{買|か}い{物|もの}'},
+  gyosei:{id:'gyosei',name:'鎌田さん',role:'{行政|ぎょうせい}',color:'#3D5A80',strong:'{補助金|ほじょきん}・{制度|せいど}・{情報|じょうほう}'},
+  gakko:{id:'gakko',name:'大空校長',role:'{学校|がっこう}',color:'#B07AA0',strong:'こども・{教育|きょういく}・{若者|わかもの}'}
+};
+const P_IDS=Object.keys(PARTNERS);
+
+/* 専門家カード6種（バッジ風SVG） */
+function expertBadge(inner,ring){return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#FFF8E6" stroke="${ring}" stroke-width="6"/><path d="M50 8 l7 12 h-14z" fill="${ring}"/>${inner}</svg>`;}
+const EXPERTS={
+  bosai:{id:'bosai',name:'防災士',desc:'{災害|さいがい}にそなえるプロ',ring:'#D9603B',
+    art:expertBadge(`<path d="M30 58 a20 20 0 0 1 40 0 z" fill="#D9603B" stroke="${line}" stroke-width="2.6"/><rect x="26" y="56" width="48" height="9" rx="4.5" fill="#F4C95D" stroke="${line}" stroke-width="2.4"/><circle cx="50" cy="44" r="5" fill="#fff"/><path d="M40 74 h20 M44 80 h12" stroke="${line}" stroke-width="3" stroke-linecap="round"/>`,'#D9603B')},
+  it:{id:'it',name:'ITプロボノ',desc:'デジタルの{達人|たつじん}',ring:'#4A6FA5',
+    art:expertBadge(`<rect x="28" y="34" width="44" height="28" rx="4" fill="#fff" stroke="${line}" stroke-width="2.6"/><rect x="32" y="38" width="36" height="20" rx="2" fill="#A8D3E6"/><path d="M40 44 l-5 4 l5 4 M60 44 l5 4 l-5 4 M53 42 l-6 12" stroke="#3D5A80" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M24 66 h52 l-6 7 h-40z" fill="#D9D2C2" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/>`,'#4A6FA5')},
+  tsuyaku:{id:'tsuyaku',name:'通訳ボランティア',desc:'ことばの{橋|はし}わたし',ring:'#3E8E7E',
+    art:expertBadge(`<circle cx="50" cy="52" r="22" fill="#A8E0D2" stroke="${line}" stroke-width="2.6"/><path d="M28 52 h44 M50 30 v44 M34 38 q16 9 32 0 M34 66 q16 -9 32 0" stroke="${line}" stroke-width="2.2" fill="none"/><path d="M64 34 q14 -4 12 8 l-8 -2z" fill="#fff" stroke="${line}" stroke-width="2.2" stroke-linejoin="round"/>`,'#3E8E7E')},
+  fukushi:{id:'fukushi',name:'福祉の専門職',desc:'くらしを{支|ささ}えるプロ',ring:'#E8806A',
+    art:expertBadge(`<path d="M50 72 q-22 -13 -22 -28 q0 -12 11 -12 q8 0 11 8 q3 -8 11 -8 q11 0 11 12 q0 15 -22 28z" fill="#F2A0A0" stroke="${line}" stroke-width="2.6" stroke-linejoin="round"/><path d="M43 50 h6 v-6 h4 v6 h6 v4 h-6 v6 h-4 v-6 h-6z" fill="#fff"/>`,'#E8806A')},
+  keiei:{id:'keiei',name:'経営アドバイザー',desc:'お{金|かね}と{経営|けいえい}のプロ',ring:'#B9852A',
+    art:expertBadge(`<rect x="30" y="58" width="9" height="16" fill="#F4C95D" stroke="${line}" stroke-width="2.2"/><rect x="45" y="48" width="9" height="26" fill="#E0A93A" stroke="${line}" stroke-width="2.2"/><rect x="60" y="38" width="9" height="36" fill="#CC8F2E" stroke="${line}" stroke-width="2.2"/><path d="M30 44 l16 -8 l12 4 l12 -12" stroke="#D9603B" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M70 26 l4 4 l-8 2z" fill="#D9603B"/>`,'#B9852A')},
+  midori:{id:'midori',name:'みどりのマイスター',desc:'{緑|みどり}と{農|のう}のプロ',ring:'#4F7D5C',
+    art:expertBadge(`<rect x="46" y="52" width="8" height="22" rx="3" fill="#8A5A33"/><circle cx="50" cy="42" r="16" fill="#7CA982" stroke="${line}" stroke-width="2.4"/><circle cx="38" cy="50" r="9" fill="#9CCB9F"/><circle cx="62" cy="50" r="9" fill="#9CCB9F"/><circle cx="45" cy="40" r="3.4" fill="#F4C95D" stroke="#B9852A" stroke-width="1.4"/><circle cx="57" cy="46" r="3.4" fill="#F4C95D" stroke="#B9852A" stroke-width="1.4"/><path d="M36 76 h28" stroke="${line}" stroke-width="3" stroke-linecap="round"/>`,'#4F7D5C')}
+};
+const E_IDS=Object.keys(EXPERTS);
+
+/* ====================== ゲームデータ（v1.4） ====================== */
+/* 小課題20種 expert=必須専門家 fore=伏線先 months=出現月(配列 or 'all') */
+const SMALLS=[
+ {id:'S1', name:'ゴミ{出|だ}しルールが{守|まも}られていない',field:'環境',icon:'🗑️',best:'jichikai',rel:'gyosei',months:'all',desc:'ゴミステーションが決められた日じゃないゴミでカラスに荒らされている…。'},
+ {id:'S2', name:'{公園|こうえん}の{花壇|かだん}が{荒|あ}れている',field:'環境',icon:'🌷',best:'npo',rel:'jichikai',months:[5,6,7],expert:'midori',desc:'公園の花だんが草ぼうぼう。土も傷んでいて、直すには緑のプロの知恵が必要だ。'},
+ {id:'S3', name:'{通学路|つうがくろ}にあぶない{場所|ばしょ}がある',field:'安全',icon:'🚸',best:'gakko',rel:'jichikai',months:[4,5,6],desc:'学校までの道に車がスピードを出すあぶない交差点が。子どもたちがヒヤヒヤ。'},
+ {id:'S4', name:'お{年寄|としよ}りが{買|か}い{物|もの}に{困|こま}っている',field:'福祉',icon:'🛒',best:'jigyosha',rel:'npo',months:'all',desc:'足が悪くてスーパーまで行けないおばあちゃんがいる。重い荷物も大変そう…。'},
+ {id:'S5', name:'まちの{情報|じょうほう}が{届|とど}いていない',field:'広報',icon:'📢',best:'gyosei',rel:'npo',months:'all',desc:'楽しいイベントがあるのに知らない人ばかり。お知らせの届け方に工夫が必要だ。'},
+ {id:'S6', name:'{防災倉庫|ぼうさいそうこ}が{点検|てんけん}されていない',field:'防災',icon:'🧯',best:'jichikai',rel:'gyosei',months:[8,9],fore:['M4'],desc:'いざという時の防災倉庫。中の水や食料の賞味期限、だいじょうぶかな…？'},
+ {id:'S7', name:'{夏祭|なつまつ}りの{人手|ひとで}が{足|た}りない',field:'にぎわい',icon:'🏮',best:'npo',rel:'jigyosha',months:[6,7],desc:'まちの夏祭り、準備も屋台も人が足りない！このままだと中止かも。'},
+ {id:'S8', name:'{空|あ}き{店舗|てんぽ}が{増|ふ}えてさみしい',field:'にぎわい',icon:'🏚️',best:'jigyosha',rel:'gyosei',months:[10,11,12],expert:'keiei',desc:'商店街のシャッターが増えてきた。再生には経営のプロの目が必要だ。'},
+ {id:'S9', name:'{掲示板|けいじばん}が{古|ふる}くて{読|よ}めない',field:'広報',icon:'📋',best:'jichikai',rel:'gyosei',months:'all',fore:['M7'],desc:'まちの掲示板がボロボロ。お知らせが雨でにじんで読めないよ。'},
+ {id:'S10',name:'こども{食堂|しょくどう}の{食材|しょくざい}が{足|た}りない',field:'こども',icon:'🍙',best:'jigyosha',rel:'npo',months:'all',fore:['M6'],desc:'みんなで夕ごはんを食べる「こども食堂」。来る子が増えて食材がピンチ。'},
+ {id:'S11',name:'ごみ{分別|ぶんべつ}が{外国人住民|がいこくじんじゅうみん}に{伝|つた}わらない',field:'多文化',icon:'🌏',best:'gyosei',rel:'npo',months:'all',expert:'tsuyaku',fore:['M8'],desc:'外国から来たご家族が日本語だけのルール表に困っている。ことばの壁をこえたい。'},
+ {id:'S12',name:'{公園|こうえん}のボール{遊|あそ}びでトラブル',field:'地域',icon:'⚽',best:'jichikai',rel:'gakko',months:[5,6,7],desc:'「あぶない」「遊ぶ場所がない」——公園で大人と子どもの気持ちがすれちがってる。'},
+ {id:'S13',name:'{駅前|えきまえ}に{放置自転車|ほうちじてんしゃ}が{増|ふ}えている',field:'安全',icon:'🚲',best:'gyosei',rel:'jichikai',months:'all',desc:'駅前の歩道に自転車がずらり。ベビーカーや車いすの人が通れない。'},
+ {id:'S14',name:'{団体|だんたい}のパソコン{作業|さぎょう}が{大変|たいへん}',field:'担い手',icon:'💻',best:'npo',rel:'gyosei',months:'all',fore:['M3'],desc:'長年がんばってきた団体。でもパソコンが苦手で書類づくりにヘトヘト…。'},
+ {id:'S15',name:'{放課後|ほうかご}の{子|こ}どもの{居場所|いばしょ}がない',field:'こども',icon:'🎒',best:'gakko',rel:'npo',months:'all',expert:'fukushi',desc:'おうちの人の帰りが遅い子が放課後ひとりぼっち。安心できる場所には福祉の知識も必要だ。'},
+ {id:'S16',name:'{梨|なし}の{収穫体験|しゅうかくたいけん}の{手伝|てつだ}いが{足|た}りない',field:'農業',icon:'🍐',best:'jigyosha',rel:'gakko',months:[10],fore:['M10'],desc:'鎌ケ谷じまんの梨の季節！でも農家さんは大いそがしで体験会を開く余裕がない。'},
+ {id:'S17',name:'{防犯灯|ぼうはんとう}が{切|き}れて{夜道|よみち}が{暗|くら}い',field:'安全',icon:'💡',best:'jichikai',rel:'gyosei',months:[10,11,12],desc:'日が短くなる季節。帰り道の電灯が切れたままでこわいという声が増えている。'},
+ {id:'S18',name:'{回覧板|かいらんばん}をデジタル{化|か}してほしい',field:'デジタル',icon:'📱',best:'gyosei',rel:'jichikai',months:'all',expert:'it',fore:['M7'],desc:'「回覧板、スマホで読めたら」という声。しくみづくりにはITの力が必要だ。'},
+ {id:'S19',name:'{災害時|さいがいじ}の{要支援者|ようしえんしゃ}リストがない',field:'防災',icon:'📝',best:'gyosei',rel:'npo',months:[8,9],expert:'bosai',fore:['M4'],desc:'大地震のとき、ひとりで逃げられない人はだれ？名簿づくりには防災の専門知識がいる。'},
+ {id:'S20',name:'{鎌|かま}ケ{谷大仏|がやだいぶつ}のまわりにポイ{捨|す}て',field:'観光',icon:'🗿',best:'jigyosha',rel:'jichikai',months:'all',fore:['M10'],desc:'まちの名所・鎌ケ谷大仏のまわりにゴミが…。大切な場所をきれいに守りたい。'}
+];
+/* 大ミッション10種 expert=必須カード reward=きずなpt */
+const MISSIONS=[
+ {id:'M1', name:'{身近|みぢか}なヒーローの{第一歩|だいいっぽ}！ゴミステーションの{危機|きき}',icon:'🦸',slot:'fixed',best:['jichikai'],rel:['gyosei'],pt:5,single:true,
+  desc:'地域のゴミステーションが大ピンチ！まずはまちの人と力を合わせてきれいにしよう。',learn:'ゴミ出し当番のような{身近|みぢか}な行動も立派な「{市民公益活動|しみんこうえきかつどう}」（アクション14）！'},
+ {id:'M2', name:'お{年寄|としよ}りを{守|まも}れ！{見守|みまも}りネットワーク',icon:'🤝',slot:'summer',best:['npo','jigyosha'],rel:['gyosei','npo'],pt:5,expert:'fukushi',
+  desc:'ひとり暮らしのお年寄りが増えて市役所だけでは手が回らない！福祉のプロと一緒に、訪問する人×配達で見守る人のネットワークを作ろう。',learn:'{行政|ぎょうせい}だけでは解決できない課題も、NPO×事業者×専門職で「毎日の見守り網」がつくれる！'},
+ {id:'M6', name:'みんなのテーブル！こども{食堂|しょくどう}をひらこう',icon:'🍛',slot:'summer',best:['npo','jigyosha'],rel:['gakko','npo'],pt:5,
+  desc:'みんなでごはんを食べられる場所をつくりたい！運営する人と食材を届ける人をさがしてオープンさせよう。',learn:'お店の{食品|しょくひん}ロス削減とこどもの{居場所|いばしょ}づくり。協働なら1つの活動で2つの課題が解決！'},
+ {id:'M4', name:'みんなで{備|そな}えよう！{地域|ちいき}と{学校|がっこう}の{防災訓練|ぼうさいくんれん}',icon:'⛑️',slot:'sep',best:['gakko','jichikai'],rel:['gakko','gyosei'],pt:5,expert:'bosai',
+  desc:'学校と地域がバラバラでは、いざという時に助け合えない！防災士と一緒に合同訓練を企画しよう。',learn:'学校が地域とつながる「社会に開かれた教育」。主体をつなぐコーディネーターの役割は大きい（アクション1・6）！'},
+ {id:'M7', name:'{仲間|なかま}をふやせ！{自治会|じちかい}リクルート{大作戦|だいさくせん}',icon:'📣',slot:'sep',best:['jichikai','gyosei'],rel:['jichikai','npo'],pt:5,
+  desc:'まちを支える自治会に入る人が減っている…。若い世代に活動の楽しさをどう伝える？',learn:'{担|にな}い手不足は鎌ケ谷のリアルな課題。「知ってもらう工夫」から協働は始まる（アクション14）！'},
+ {id:'M3', name:'{伝統|でんとう}を{繋|つな}げ！SNS{大作戦|だいさくせん}',icon:'📲',slot:'oct',best:['npo','gyosei'],rel:['npo','gakko'],pt:5,expert:'it',
+  desc:'長年活動してきた団体がメンバーの高齢化でピンチ。ITプロボノの力でSNS発信して新しい仲間を集めよう！',learn:'スキルで地域に貢献するのが「プロボノ」（アクション18）。きみの得意もまちの力になる！'},
+ {id:'M8', name:'せかいとつながる！{多文化交流|たぶんかこうりゅう}フェスタ',icon:'🌍',slot:'oct',best:['gyosei','npo'],rel:['gakko','npo'],pt:5,expert:'tsuyaku',
+  desc:'いろいろな国にルーツをもつ住民が主役になれるお祭りを、通訳ボランティアと一緒に開こう！',learn:'{外国人住民|がいこくじんじゅうみん}も大切なまちの担い手。多文化共生は未来のキーワード（アクション4・8）！'},
+ {id:'M10',name:'{鎌|かま}ケ{谷再発見|がやさいはっけん}！{観光|かんこう}マップづくり',icon:'🗺️',slot:'oct',best:['jigyosha','gakko'],rel:['jigyosha','npo'],pt:5,expert:'midori',
+  desc:'大仏に梨街道——まちの宝物を、緑と農のプロの解説つきで子ども目線のマップにしよう！',learn:'まちの宝物を見つけるとまちがもっと好きになる。「シビックプライド」（アクション12）！'},
+ {id:'M5', name:'{夢|ゆめ}のビッグプロジェクト！{資金|しきん}と{人|ひと}を{集|あつ}めろ',icon:'🎆',slot:'winter',best:['jigyosha','gyosei'],rel:['jigyosha','npo'],pt:7,expert:'keiei',
+  desc:'まちを元気にする大イベント！補助金と協賛、両方の力を経営のプロと集めて夢を実現させよう！',learn:'市の{補助金|ほじょきん}制度（アクション17）×事業者の協賛。連携すれば大きな相乗効果が生まれる！'},
+ {id:'M9', name:'こどものこえをまちへ！{未来|みらい}づくり{会議|かいぎ}',icon:'🎤',slot:'winter',best:['gakko','gyosei'],rel:['gakko','npo'],pt:7,
+  desc:'まちの未来をきめるのは大人だけ？ちがう！こども・若者の声を市役所に届ける会議をひらこう。',learn:'こども・若者もまちづくりの主役（アクション12）。きみの声がまちを変える！'}
+];
+const MISSION_SLOTS={summer:['M2','M6'],sep:['M4','M7'],oct:['M3','M8','M10'],winter:['M5','M9']};
+
+/* ペアル豆知識16種（プラン準拠） */
+const MAME=[
+ '「{協働|きょうどう}」とは、市民・団体・自治会・お店・行政・学校など多様な主体が、公益的な目的を共有して力を合わせること！',
+ '鎌ケ谷市は{梨|なし}の名産地！秋になると梨街道に直売所がならぶよ。',
+ '鎌ケ谷大仏は江戸時代につくられた、まちのシンボルのひとつなんだ。',
+ '「{自治会|じちかい}」はご近所どうしで助け合う住民の組織。おまつりや防犯パトロールもしているよ。',
+ 'NPOは「{営利|えいり}を目的としない団体」。こまっている人を助ける活動をしているんだ。',
+ '「プロボノ」は仕事のスキルを活かしたボランティア。デザインやIT、会計など得意技でまちに貢献（アクション18）！',
+ '市役所には市民の活動を応援する「{補助金|ほじょきん}」の制度があるよ（アクション17）。',
+ '「{市民活動推進|しみんかつどうすいしん}センター」は活動したい人と団体をつなぐまちの相談窓口（アクション3）！',
+ '災害のときは「{自助|じじょ}・{共助|きょうじょ}・{公助|こうじょ}」。ご近所の助け合い（共助）が命を守るカギ！',
+ 'ゴミ出し当番や花だんの水やりも立派な地域貢献。小さな一歩からまちは変わる（アクション14）！',
+ '少子高齢化で、まちの{担|にな}い手をふやすことが大きな課題なんだ（アクション11・13）。',
+ 'ちがう主体どうしをつなぐ人を「コーディネーター」と呼ぶよ。協働の名サポーター！',
+ '「{協働|きょうどう}アドバイザー」は住民主体の場づくりを設計する専門家。このゲームのペアルの役割だよ！',
+ '市が認定する「{地域|ちいき}づくりコーディネーター」は、多様な主体が集まる場で話し合いの橋わたしをするんだ（アクション1・2）。',
+ 'アクションの実施結果は「{協働推進委員会|きょうどうすいしんいいんかい}」が確認して、次のやり方をアドバイスするよ。',
+ '市職員も協働の大切な担い手。ワークショップやハンドブックで協働を学んでいるんだ（アクション19・20）！'
+];
+
+/* 月データ index0=4月（spawn=小課題数 pool/priority=抽選 slot=ミッション枠） */
+const MONTHS=[
+ {m:4,label:'4月',note:'入学式・ぼうけんの始まり',spawn:0,zone:0},
+ {m:5,label:'5月',note:'新緑の季節',spawn:2,pool:['S2','S3','S12'],zone:0},
+ {m:6,label:'6月',note:'梅雨入り',spawn:2,zone:0},
+ {m:7,label:'7月',note:'夏祭り！',spawn:1,priority:['S7'],zone:1},
+ {m:8,label:'8月',note:'夏休み・見守り強化',spawn:1,slot:'summer',zone:1},
+ {m:9,label:'9月',note:'防災の日',spawn:1,priority:['S6','S19'],slot:'sep',zone:1},
+ {m:10,label:'10月',note:'梨の収穫祭！',spawn:1,priority:['S16'],slot:'oct',zone:2},
+ {m:11,label:'11月',note:'文化の秋',spawn:2,zone:2},
+ {m:12,label:'12月',note:'年末・大そうじと見守り',spawn:2,warn:true,zone:2},
+ {m:1,label:'1月',note:'新年・最終ミッション！',spawn:1,slot:'winter',zone:3},
+ {m:2,label:'2月',note:'プロジェクト準備',spawn:1,zone:3},
+ {m:3,label:'3月',note:'1年のまとめ・ゴールへ！',spawn:0,zone:3}
+];
+
+/* ====================== コース（96マス） ====================== */
+/* type: n=ふつう m=豆知識 t=つながり e=イベント c=センター x=専門家 h=補助金 / 0=start 95=goal */
+const SQ_PATTERN47='nmtcxennmhntnemcxnntmnenhmntcxnemnntnmcxhnetnmn'; // n17 m8 t6 e5 c4 x4 h3
+const SQ_TYPES=(()=>{
+  const a=(SQ_PATTERN47+SQ_PATTERN47).split('');  // 94マス
+  return ['S',...a,'G'];                            // 96
+})();
+/* 12行×8列のつづら折り座標（行0=4月が最下段、ゴールが最上段） */
+const BOARD_W=720, ROW_H=158, BOARD_H=12*ROW_H+260;
+const SQ_POS=(()=>{
+  const pos=[];
+  for(let i=0;i<96;i++){
+    const r=Math.floor(i/8), c=i%8;
+    const col=(r%2===0)?c:(7-c);
+    const x=78+col*((BOARD_W-156)/7);
+    const y=BOARD_H-170-r*ROW_H - (col%2?14:-6);
+    pos.push([Math.round(x),Math.round(y)]);
+  }
+  return pos;
+})();
+const monthOf=pos=>Math.min(11,Math.floor(Math.max(0,pos)/8));
+
+/* ====================== 状態・保存 ====================== */
+let G=null, easyMode=true, furiOn=true;
+const SAVE_KEY='kq_save_v14', ZUKAN_KEY='kq_zukan_v14', BEST_KEY='kq_best_v14';
+function newGame(){
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const slotPick={}; for(const k in MISSION_SLOTS) slotPick[k]=pick(MISSION_SLOTS[k]);
+  G={pos:0,turn:1,month:0,genki:100,kizuna:0,
+    activeTasks:[],solvedS:[],solvedM:[],failCount:0,
+    trust:{jichikai:0,npo:0,jigyosha:0,gyosei:0,gakko:0},
+    tired:[],            // 今ターン選べないパートナー
+    hand:[],             // 専門家カード（最大2）
+    hojokin:false,       // 次の協働できずな+1
+    hintOnce:false,      // センター効果：次の挑戦におすすめ表示
+    slotPick,usedS:[],easy:easyMode,
+    log:{best:0,good:0,solo:0,fail:0,gyoseiCollab:0,hojokinUse:0,mameGot:0},
+    seenS7:false,julyDone:false
+  };
+  spawnMission('M1',0);
+}
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(G));}catch(e){}}
+function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
+function loadGame(){try{const s=localStorage.getItem(SAVE_KEY);if(s){G=JSON.parse(s);return true;}}catch(e){}return false;}
+function zukan(){try{return Object.assign({S:[],M:[],P:[],E:[],mame:[]},JSON.parse(localStorage.getItem(ZUKAN_KEY))||{});}catch(e){return{S:[],M:[],P:[],E:[],mame:[]};}}
+function zukanAdd(cat,id){const z=zukan();if(!z[cat].includes(id)){z[cat].push(id);localStorage.setItem(ZUKAN_KEY,JSON.stringify(z));}}
+function bestPt(){return parseInt(localStorage.getItem(BEST_KEY)||'0',10);}
+
+/* ====================== 効果音 ====================== */
+let AC=null;
+function beep(f=600,d=.09,t='sine',v=.12,dl=0){try{
+  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime+dl);
+  g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+dl+d);
+  o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+dl);o.stop(AC.currentTime+dl+d+.02);
+}catch(e){}}
+const seTap=()=>beep(740,.06,'triangle');
+const seSpin=()=>{for(let i=0;i<10;i++)beep(420+i*60,.05,'square',.06,i*.08);};
+const seGood=()=>{beep(660,.12,'triangle',.14);beep(830,.12,'triangle',.14,.1);beep(990,.2,'triangle',.14,.2);};
+const seBest=()=>{[523,659,784,1046].forEach((f,i)=>beep(f,.16,'triangle',.15,i*.09));};
+const seBad=()=>{beep(330,.18,'sawtooth',.08);beep(247,.3,'sawtooth',.08,.15);};
+const seHit=()=>beep(180,.22,'sawtooth',.1);
+
+/* ====================== コース描画（季節絵巻） ====================== */
+const ZONES=[
+ {name:'春・学校と公園',sky:'#D9EFD4',ground:'#CFE8C6'},
+ {name:'夏・駅前商店街',sky:'#CDEAF5',ground:'#D6ECDD'},
+ {name:'秋・梨街道',sky:'#FBE3C2',ground:'#EFDCB4'},
+ {name:'冬・大仏どおり',sky:'#DCE6F2',ground:'#EAEFF5'}
+];
+const SQ_STYLE={n:{f:'#FFFDF5',ic:''},m:{f:'#FFE9A8',ic:'💡'},t:{f:'#FAD4D4',ic:'🤝'},e:{f:'#CDE6F5',ic:'🎁'},c:{f:'#D6EAD9',ic:'🏠'},x:{f:'#EFE6F7',ic:'🎓'},h:{f:'#DFF0E2',ic:'💰'},S:{f:'#FFFDF5',ic:''},G:{f:'#FFE9A8',ic:''}};
+function deco(x,y,s,inner){return `<g transform="translate(${x} ${y}) scale(${s})">${inner}</g>`;}
+const dSakura=`<rect x="-4" y="4" width="8" height="18" rx="3" fill="#8A5A33"/><circle cx="0" cy="-4" r="17" fill="#F6C9D4"/><circle cx="-12" cy="3" r="11" fill="#F9D9E1"/><circle cx="12" cy="3" r="11" fill="#F9D9E1"/><circle cx="-4" cy="-8" r="3" fill="#fff" opacity=".7"/>`;
+const dPear=`<rect x="-4" y="6" width="8" height="17" rx="3" fill="#8A5A33"/><circle cx="0" cy="-2" r="15" fill="#7CA982"/><circle cx="-10" cy="4" r="9" fill="#8FB892"/><circle cx="10" cy="4" r="9" fill="#8FB892"/><circle cx="-4" cy="-3" r="3.4" fill="#F4C95D" stroke="#B9852A"/><circle cx="6" cy="2" r="3.4" fill="#F4C95D" stroke="#B9852A"/>`;
+const dLantern=`<path d="M0 0 q0 26 0 26" stroke="#8A5A33" stroke-width="2"/><ellipse cx="-16" cy="10" rx="7" ry="9" fill="#F2A0A0" stroke="#6B4F3A" stroke-width="2"/><ellipse cx="16" cy="14" rx="7" ry="9" fill="#F4C95D" stroke="#6B4F3A" stroke-width="2"/><path d="M-30 4 q30 14 60 6" stroke="#8A5A33" stroke-width="2" fill="none"/>`;
+const dHouse=c=>`<rect x="-13" y="0" width="26" height="18" rx="2" fill="#FFF6E3" stroke="#6B4F3A" stroke-width="2"/><path d="M-17 1 L0 -12 L17 1 Z" fill="${c}" stroke="#6B4F3A" stroke-width="2" stroke-linejoin="round"/><rect x="-4" y="8" width="8" height="10" fill="#9C7B5F"/>`;
+const dDaibutsu=`<ellipse cx="0" cy="26" rx="20" ry="5" fill="#B9B0A0"/><path d="M-14 26 q-3 -16 4 -22 q-8 -2 -6 -9 q2 -7 16 -7 q14 0 16 7 q2 7 -6 9 q7 6 4 22z" fill="#8E8474" stroke="#6B4F3A" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="-9" r="8.4" fill="#9A907E" stroke="#6B4F3A" stroke-width="2"/><path d="M-3 -10 q3 3 6 0" stroke="#6B4F3A" stroke-width="1.4" fill="none"/><circle cx="-3" cy="-12" r="1" fill="#6B4F3A"/><circle cx="3" cy="-12" r="1" fill="#6B4F3A"/>`;
+const dStation=`<rect x="-24" y="-6" width="48" height="22" rx="3" fill="#FFF" stroke="#6B4F3A" stroke-width="2"/><rect x="-24" y="-14" width="48" height="9" rx="3" fill="#7FB6D2" stroke="#6B4F3A" stroke-width="2"/><text x="0" y="-6.5" font-size="7" text-anchor="middle" font-weight="900" fill="#fff">えき</text><rect x="-16" y="2" width="9" height="14" fill="#A8D3E6"/><rect x="7" y="2" width="9" height="14" fill="#A8D3E6"/>`;
+const dSchool=`<rect x="-22" y="-8" width="44" height="24" rx="3" fill="#FBF1DD" stroke="#6B4F3A" stroke-width="2"/><rect x="-5" y="4" width="10" height="12" fill="#9C7B5F"/><rect x="-17" y="-3" width="8" height="7" fill="#A8D3E6"/><rect x="9" y="-3" width="8" height="7" fill="#A8D3E6"/><path d="M0 -8 L0 -19 L11 -15 L0 -12" fill="#F2A0A0" stroke="#6B4F3A" stroke-width="1.6"/>`;
+const dSnowman=`<circle cx="0" cy="10" r="12" fill="#fff" stroke="#6B4F3A" stroke-width="2.2"/><circle cx="0" cy="-7" r="8.5" fill="#fff" stroke="#6B4F3A" stroke-width="2.2"/><circle cx="-3" cy="-9" r="1.3" fill="#6B4F3A"/><circle cx="3" cy="-9" r="1.3" fill="#6B4F3A"/><path d="M-1 -6 l5 1 l-5 1z" fill="#F08A4B"/><path d="M-9 -13 h18" stroke="#5E8E6A" stroke-width="4"/>`;
+
+function buildBoard(){
+  const svg=$('board-svg');
+  svg.setAttribute('viewBox',`0 0 ${BOARD_W} ${BOARD_H}`);
+  let html=`<defs><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#6B4F3A" flood-opacity=".25"/></filter></defs>`;
+  // 季節ゾーン背景（下=春 → 上=冬）
+  const zoneH=3*ROW_H;
+  for(let z=0;z<4;z++){
+    const yTop=BOARD_H-170-(z*3+2)*ROW_H-90;
+    html+=`<rect x="0" y="${yTop}" width="${BOARD_W}" height="${zoneH+(z===3?yTop>0?0:0:0)}" fill="${ZONES[z].sky}"/>
+           <ellipse cx="${z%2?160:560}" cy="${yTop+zoneH-30}" rx="240" ry="80" fill="${ZONES[z].ground}" opacity=".8"/>
+           <text x="${BOARD_W-18}" y="${yTop+34}" font-size="17" font-weight="900" fill="rgba(107,79,58,.4)" text-anchor="end" font-family="Zen Maru Gothic">${ZONES[z].name}</text>`;
+  }
+  html+=`<rect x="0" y="0" width="${BOARD_W}" height="120" fill="#DCE6F2"/>`;
+  // 装飾（ゾーンごと）
+  const zy=z=>BOARD_H-170-(z*3+1)*ROW_H;
+  html+=deco(70,zy(0)+70,1,dSakura)+deco(640,zy(0)-60,1,dSchool)+deco(360,zy(0)+92,.8,dSakura)+deco(660,zy(0)+86,.9,dHouse('#7CA982'));
+  html+=deco(80,zy(1)+76,1,dLantern)+deco(620,zy(1)+8,1,dStation)+deco(360,zy(1)-72,.9,dHouse('#F08A4B'))+deco(120,zy(1)-66,.9,dHouse('#7FB6D2'));
+  html+=deco(90,zy(2)-58,1,dPear)+deco(630,zy(2)+72,1,dPear)+deco(350,zy(2)+88,.9,dPear)+deco(620,zy(2)-64,.85,dHouse('#B07AA0'));
+  html+=deco(100,zy(3)+70,1,dSnowman)+deco(630,zy(3)-40,1.05,dDaibutsu)+deco(330,zy(3)-70,.9,dHouse('#A8D3E6'));
+  // 月ラベル（各行の端）
+  for(let r=0;r<12;r++){
+    const y=BOARD_H-170-r*ROW_H;
+    const x=(r%2===0)?34:BOARD_W-34;
+    html+=`<g transform="translate(${x} ${y})"><circle r="20" fill="#fff" stroke="#E9D9AE" stroke-width="3"/><text y="6" font-size="13" font-weight="900" text-anchor="middle" fill="#6B4F3A" font-family="Zen Maru Gothic">${MONTHS[r].label}</text></g>`;
+  }
+  // 道
+  const road='M '+SQ_POS.map(p=>p.join(' ')).join(' L ');
+  html+=`<path d="${road}" fill="none" stroke="#FFF" stroke-width="42" stroke-linejoin="round" stroke-linecap="round" opacity=".7"/>
+         <path d="${road}" fill="none" stroke="#E9D9AE" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>
+         <path d="${road}" fill="none" stroke="#FFF" stroke-width="3" stroke-dasharray="2 15" stroke-linecap="round"/>`;
+  // マス
+  SQ_POS.forEach((p,i)=>{
+    const t=SQ_TYPES[i], st=SQ_STYLE[t];
+    if(t==='G'){
+      html+=`<g transform="translate(${p[0]} ${p[1]})" filter="url(#soft)">
+        <circle r="30" class="goal-flash" fill="#F7B733" opacity=".5"/>
+        <circle r="24" fill="#FFE9A8" stroke="#B9852A" stroke-width="3.4"/>
+        <text y="6" font-size="12" font-weight="900" text-anchor="middle" fill="#B9852A" font-family="Zen Maru Gothic">ゴール</text></g>
+        <g transform="translate(${p[0]} ${p[1]-58})"><line x1="0" y1="0" x2="0" y2="34" stroke="#6B4F3A" stroke-width="3"/><path d="M0 2 h34 l-7 8 l7 8 h-34z" fill="#E8806A" stroke="#6B4F3A" stroke-width="2"/><text x="42" y="14" font-size="12" font-weight="900" fill="#6B4F3A" font-family="Zen Maru Gothic">1年の決算！</text></g>`;
+    }else if(t==='S'){
+      html+=`<g transform="translate(${p[0]} ${p[1]})" filter="url(#soft)"><circle r="22" fill="#FFFDF5" stroke="#6B4F3A" stroke-width="3"/><text y="5" font-size="11" font-weight="900" text-anchor="middle" fill="#6B4F3A">出発</text></g>`;
+    }else{
+      html+=`<g filter="url(#soft)"><circle cx="${p[0]}" cy="${p[1]}" r="19" fill="${st.f}" stroke="#6B4F3A" stroke-width="2.6"/></g>
+             ${st.ic?`<text x="${p[0]}" y="${p[1]+6}" font-size="16" text-anchor="middle">${st.ic}</text>`:''}`;
+    }
+  });
+  html+=`<g id="piece-layer"></g>`;
+  svg.innerHTML=html;
+  renderPiece(); cameraTo(G.pos,false);
+}
+function renderPiece(){
+  const p=SQ_POS[G.pos];
+  $('piece-layer').innerHTML=`<g id="piece" transform="translate(${p[0]} ${p[1]-28})" filter="url(#soft)">
+    <ellipse cx="0" cy="28" rx="12" ry="4" fill="rgba(107,79,58,.25)"/>
+    <path d="M-10 26 q0 -15 10 -15 q10 0 10 15z" fill="#E2766B" stroke="#6B4F3A" stroke-width="2.4"/>
+    <circle cx="0" cy="2 " r="10.5" fill="${skin}" stroke="#6B4F3A" stroke-width="2.4"/>
+    <path d="M-10.5 0 a10.5 10.5 0 0 1 21 0 l-3 0 q-7.5 -7 -15 0z" fill="#E2766B" stroke="#6B4F3A" stroke-width="2.2"/>
+    <circle cx="10" cy="-4" r="3" fill="#fff" stroke="#6B4F3A" stroke-width="1.8"/>
+    <circle cx="-3.6" cy="4" r="1.6" fill="#6B4F3A"/><circle cx="3.6" cy="4" r="1.6" fill="#6B4F3A"/>
+    <path d="M-2.4 8 q2.4 2.4 4.8 0" stroke="#6B4F3A" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+    <g transform="translate(16 6) scale(.34)">${pearuSVG('happy',100).replace(/<\/?svg[^>]*>/g,'')}</g>
+  </g>`;
+}
+function cameraTo(pos,smooth=true){
+  const wrap=$('board-wrap');
+  const ratio=wrap.clientWidth/BOARD_W;
+  const y=SQ_POS[pos][1]*ratio - wrap.clientHeight*0.55;
+  wrap.scrollTo({top:Math.max(0,y),behavior:smooth?'smooth':'auto'});
+}
+
+/* ====================== HUD：枯れゆく梨の木・トレイ・手札 ====================== */
+function say(html,mood='normal'){$('footer-text').innerHTML=F(html);$('footer-pearu').innerHTML=pearuSVG(mood,50);}
+function fxPts(text,color){
+  const el=document.createElement('div');el.className='float-pts';el.style.color=color;
+  el.style.left='50%';el.style.top='86px';el.style.transform='translateX(-50%)';el.textContent=text;
+  $('app').appendChild(el);setTimeout(()=>el.remove(),1400);
+}
+function addGenki(v){
+  if(v===0)return;
+  G.genki=Math.max(0,Math.min(100,G.genki+v));
+  fxPts((v>0?'+':'')+v,v>0?'#4F7D5C':'#E2766B');
+  renderHUD();
+}
+function addKizuna(v){if(v<=0)return;G.kizuna+=v;fxPts('きずな+'+v,'#E8806A');renderHUD();}
+function renderHUD(){
+  const g=G.genki;
+  $('genki-num').textContent=g;
+  $('hud-month').textContent=MONTHS[G.month].label;
+  $('hud-left').textContent=95-G.pos;
+  $('kizuna-num').textContent=G.kizuna;
+  const fill=$('genki-fill');
+  fill.style.width=g+'%';
+  fill.className='genki-fill'+(g<=25?' low':g<=55?' mid':'');
+  $('genki-state').textContent=g>=80?'かがやいてる':g>=55?'まだ元気':g>=30?'つかれぎみ':g>=1?'ピンチ！':'…';
+  $('app').classList.toggle('danger',g<=20);
+  $('task-count').textContent=G.activeTasks.filter(t=>t.kind==='S').length;
+  $('task-limit').textContent=G.easy?8:6;
+  // 枯れゆく梨の木（守る演出：満タン=黄金 → 0=枯れ木）
+  let tree=`<ellipse cx="50" cy="90" rx="26" ry="5" fill="#D9CBAF"/>
+    <path d="M46 90 q-2 -26 1 -38 q-8 -4 -10 -12 q8 2 11 7 q1 -8 4 -12 q3 6 3 13 q4 -6 10 -7 q-2 9 -9 13 q2 14 0 36z" fill="#8A5A33"/>`;
+  if(g>=25){
+    const lush=g>=55?1:.72;
+    tree+=`<g transform="translate(50 38) scale(${lush})"><circle r="22" fill="${g>=55?'#7CA982':'#A4B98E'}"/><circle cx="-17" cy="8" r="13" fill="${g>=55?'#8FB892':'#B5C49B'}"/><circle cx="17" cy="8" r="13" fill="${g>=55?'#8FB892':'#B5C49B'}"/><circle cx="-8" cy="-13" r="11" fill="#9CCB9F"/><circle cx="10" cy="-11" r="10" fill="#9CCB9F"/></g>`;
+  }else{
+    tree+=`<path d="M50 52 q-10 -6 -12 -16 M50 52 q10 -6 12 -16 M50 46 q0 -10 0 -16" stroke="#8A5A33" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g><ellipse cx="66" cy="46" rx="3.4" ry="2" fill="#C8A85E"><animate attributeName="cy" values="46;88" dur="2.6s" repeatCount="indefinite"/><animate attributeName="cx" values="66;74" dur="2.6s" repeatCount="indefinite"/></ellipse></g>`;
+  }
+  const pears=Math.max(0,Math.ceil((g-40)/12)), golden=g>=85;
+  if(g>=25&&pears>0){
+    const ppos=[[-13,6],[12,2],[0,-12],[-4,14],[15,13]];
+    for(let i=0;i<Math.min(pears,5);i++){
+      const p=ppos[i];
+      tree+=`<g transform="translate(${50+p[0]} ${38+p[1]})">
+        ${golden?'<circle r="9" fill="#F7B733" opacity=".4"><animate attributeName="r" values="8;12;8" dur="1.6s" repeatCount="indefinite"/></circle>':''}
+        <path d="M0 -6 C-4 -6 -6 -2 -6 1 C-6 5 -3 7 0 7 C3 7 6 5 6 1 C6 -2 4 -6 0 -6z" fill="${golden?'#F7B733':'#F4C95D'}" stroke="#B9852A" stroke-width="1.4"/>
+        <path d="M0 -6 q0 -3 2 -4" stroke="#8A5A33" stroke-width="1.6" fill="none"/></g>`;
+    }
+  }
+  $('genki-tree').innerHTML=tree;
+  renderHand(); renderTray();
+}
+function renderHand(){
+  let html='';
+  for(let i=0;i<2;i++){
+    const id=G.hand[i];
+    html+= id?`<div class="hand-card">${EXPERTS[id].art}<div class="hc-name">${EXPERTS[id].name}</div></div>`
+             :`<div class="hand-card empty"></div>`;
+  }
+  $('hand-area').innerHTML=html;
+}
+function isKojire(t){return t.kind==='S' && (G.month - t.born)>=2;}
+function deadlineLeft(t){return t.expire - G.month;}
+function renderTray(){
+  const tray=$('tray');
+  if(!G.activeTasks.length){tray.innerHTML='<div class="tray-empty">いまは課題がないよ。…でも油断は禁物！</div>';return;}
+  let html='';
+  G.activeTasks.forEach(t=>{
+    const isM=t.kind==='M';
+    const d=isM?MISSIONS.find(m=>m.id===t.id):SMALLS.find(s=>s.id===t.id);
+    const koji=isKojire(t);
+    const lock=d.expert && !G.hand.includes(d.expert);
+    html+=`<div class="t-chip ${isM?'mission':''} ${koji?'koji':''}" data-task="${t.id}">
+      <div class="tc-top"><span class="tc-ico">${d.icon}</span><span class="tc-name">${F(d.name)}</span></div>
+      <div class="tc-meta">
+        ${isM?`<span class="mini dl">⏳のこり${Math.max(0,deadlineLeft(t))}か月</span>`:koji?'<span class="mini kj">こじれ中 −3</span>':'<span class="mini">放置 −2</span>'}
+        ${d.expert?`<span class="mini lock">${lock?'🔒':'🎓'}${EXPERTS[d.expert].name}</span>`:''}
+      </div></div>`;
+  });
+  tray.innerHTML=html;
+  tray.querySelectorAll('.t-chip').forEach(el=>el.addEventListener('click',()=>{seTap();openTaskDetail(el.dataset.task);}));
+}
+
+/* ====================== ルーレット・移動 ====================== */
+let spinning=false;
+function buildRoulette(){
+  const segs=[1,4,2,6,3,5],cols=['#F4C95D','#7CA982','#F2A0A0','#A8D3E6','#F4C95D','#9CCB9F'];
+  let paths='';
+  segs.forEach((n,i)=>{
+    const a0=(i*60-90)*Math.PI/180,a1=((i+1)*60-90)*Math.PI/180;
+    const x0=49+38*Math.cos(a0),y0=53+38*Math.sin(a0),x1=49+38*Math.cos(a1),y1=53+38*Math.sin(a1);
+    const mid=(i*60+30-90)*Math.PI/180,tx=49+25*Math.cos(mid),ty=53+25*Math.sin(mid);
+    paths+=`<path d="M49 53 L${x0} ${y0} A38 38 0 0 1 ${x1} ${y1}Z" fill="${cols[i]}" stroke="#6B4F3A" stroke-width="2"/>
+            <text x="${tx}" y="${ty+6}" font-size="16" font-weight="900" text-anchor="middle" fill="#6B4F3A" transform="rotate(${i*60+30} ${tx} ${ty})">${n}</text>`;
+  });
+  $('roulette-svg').innerHTML=`
+    <g id="roulette-disc">
+      <path d="M49 15 C28 15 11 32 11 55 C11 80 28 95 49 95 C70 95 87 80 87 55 C87 32 70 15 49 15z" fill="#CDAB3F" stroke="#6B4F3A" stroke-width="3"/>
+      <circle cx="49" cy="53" r="38" fill="#FBF6EC" stroke="#6B4F3A" stroke-width="2"/>${paths}
+      <circle cx="49" cy="53" r="8.5" fill="#FBF6EC" stroke="#6B4F3A" stroke-width="2.6"/></g>
+    <path d="M49 13 q0 -6 4 -9" stroke="#7A5A3A" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M54 3 q11 -3 13 7 q-10 4 -13 -7z" fill="#7CA982" stroke="#6B4F3A" stroke-width="2.2"/>
+    <path d="M49 17 l-7 -11 h14z" fill="#E2766B" stroke="#6B4F3A" stroke-width="2" stroke-linejoin="round"/>`;
+  $('roulette-area').addEventListener('click',spinRoulette);
+}
+function spinRoulette(){
+  if(!G||G.over||G.phase!=='roulette'||spinning)return;
+  spinning=true;seSpin();$('roulette-hint').style.display='none';
+  const segs=[1,4,2,6,3,5];
+  const idx=Math.floor(Math.random()*6),n=segs[idx];
+  const target=360*4+(360-(idx*60+30));        // 当たり区画が真上で止まる角度
+  const disc=$('roulette-disc');
+  const dur=2500,t0=performance.now();
+  const ease=t=>1-Math.pow(1-t,3);              // ぐんぐん→じわっと減速
+  let lastTick=0;
+  (function frame(now){
+    const t=Math.min(1,(now-t0)/dur);
+    const a=target*ease(t);
+    disc.setAttribute('transform',`rotate(${a} 49 53)`);   // SVG属性回転＝全ブラウザ対応
+    const seg=Math.floor(a/60);
+    if(seg!==lastTick){lastTick=seg;if(t<0.9)beep(560+(seg%6)*30,.03,'square',.05);}  // カチカチ音
+    if(t<1)requestAnimationFrame(frame);
+    else{
+      disc.setAttribute('transform',`rotate(${target%360} 49 53)`);
+      spinning=false;
+      say(`<b style="font-size:16px" class="accent">${n}</b> が出た！すすめ〜！`);
+      movePiece(n);
+    }
+  })(t0);
+}
+async function movePiece(steps){
+  G.phase='moving';
+  const crossed=[];
+  for(let i=0;i<steps;i++){
+    if(G.pos>=95)break;
+    await wait(340);
+    G.pos++;
+    const m=monthOf(G.pos);
+    if(m>G.month){crossed.push(m);G.month=m;renderHUD();}
+    const p=SQ_POS[G.pos];
+    const piece=$('piece');
+    piece.style.transition='transform .3s cubic-bezier(.3,1.5,.5,1)';
+    piece.setAttribute('transform',`translate(${p[0]} ${p[1]-28})`);
+    cameraTo(G.pos);
+    beep(520+i*40,.05,'triangle',.08);
+  }
+  await wait(420);
+  if(G.pos>=95) return reachGoal();
+  // 月またぎ処理 → マス効果 → 行動（途中でゲームオーバーなら完全停止）
+  for(const m of crossed){ await monthEvent(m); if(G.over)return; }
+  await squareEffect();
+  if(G.over)return;
+  startAction();
+}
+
+/* ====================== 月イベント・マス効果 ====================== */
+function spawnMission(id,month){
+  const limit=(G&&G.easy)?4:3;   // 期限：ふつう3か月／かんたん4か月
+  G.activeTasks.push({id,kind:'M',born:month,expire:month+limit});
+}
+function spawnSmall(id,month){G.activeTasks.push({id,kind:'S',born:month});G.usedS.push(id);}
+async function monthEvent(m){
+  const M=MONTHS[m];
+  $('banner-month').textContent=M.label;
+  $('banner-note').textContent=M.note;
+  $('banner').classList.add('show');beep(660,.15,'triangle',.1);
+  await wait(1900);$('banner').classList.remove('show');
+  // ミッション期限チェック（mより前に期限が来たもの）
+  const expired=G.activeTasks.filter(t=>t.kind==='M'&&m>=t.expire);
+  for(const t of expired){
+    G.activeTasks=G.activeTasks.filter(x=>x!==t);
+    G.failCount++;seHit();addGenki(-8);
+    const d=MISSIONS.find(x=>x.id===t.id);
+    await popup('⏳ ミッション期限切れ…',`<p style="text-align:center;font-weight:800;line-height:1.9">${d.icon} ${F(d.name)}<br>みんなの期待にこたえられなかった…<br><b style="color:var(--bad)">元気度 −8／しっぱい ${G.failCount}/3</b></p>`);
+    if(checkGameOver())return;
+  }
+  // ミッションスロット解放
+  const spawned=[];
+  if(M.slot){const mid=G.slotPick[M.slot];spawnMission(mid,m);spawned.push(MISSIONS.find(x=>x.id===mid));}
+  // 小課題抽選
+  let n=M.spawn;
+  const cur=G.activeTasks.filter(t=>t.kind==='S').length;
+  if(cur>=4&&n>1)n--;
+  const okMonth=s=>s.months==='all'||s.months.includes(M.m);
+  for(let i=0;i<n;i++){
+    let pool=[];
+    if(M.priority)pool=M.priority.filter(id=>!G.usedS.includes(id)&&!G.activeTasks.some(t=>t.id===id));
+    if(!pool.length&&M.pool)pool=M.pool.filter(id=>!G.usedS.includes(id)&&!G.activeTasks.some(t=>t.id===id));
+    if(!pool.length)pool=SMALLS.filter(s=>okMonth(s)&&!G.usedS.includes(s.id)&&!G.activeTasks.some(t=>t.id===s.id)).map(s=>s.id);
+    if(!pool.length)pool=SMALLS.filter(s=>okMonth(s)&&G.solvedS.includes(s.id)&&!G.activeTasks.some(t=>t.id===s.id)).map(s=>s.id);
+    if(!pool.length)break;
+    const id=pool[Math.floor(Math.random()*pool.length)];
+    spawnSmall(id,m);
+    spawned.push(SMALLS.find(s=>s.id===id));
+    if(id==='S7')G.seenS7=true;
+  }
+  renderHUD();
+  if(checkGameOver())return;
+  if(spawned.length){
+    const names=spawned.map(d=>`${d.icon} ${F(d.name)}${d.expert?` <span class="chip" style="background:#E8E2F2;color:#6B5B95">要 ${EXPERTS[d.expert].name}</span>`:''}`).join('<br>');
+    await popup('❗ 新しい課題が発生！',`<p style="font-weight:800;line-height:2.1;text-align:center">${names}</p>
+      <p style="font-size:11px;color:var(--soil-light);text-align:center;margin-top:7px">画面下のトレイから、いつでもくわしく見られるよ</p>`);
+  }
+  if(M.warn&&G.activeTasks.some(t=>t.kind==='S')) say('年末だよ！放置した課題がまちの元気をどんどん奪っていく…早く手を打とう！','worry');
+}
+async function squareEffect(){
+  if(!G||G.over)return;
+  const type=SQ_TYPES[G.pos];
+  if(type==='m'){
+    const z=zukan();
+    const avail=MAME.map((_,i)=>i).filter(i=>!z.mame.includes(i));
+    const i=avail.length?avail[Math.floor(Math.random()*avail.length)]:Math.floor(Math.random()*MAME.length);
+    zukanAdd('mame',i);G.log.mameGot++;addKizuna(1);seGood();
+    await popup('💡 ペアル豆知識マス！',`<div class="pearu-say">${pearuSVG('happy',44)}<div class="pearu-bubble">${F(MAME[i])}</div></div><p style="text-align:center;font-weight:900;color:var(--kizuna);margin-top:10px">きずな +1pt！（ずかんに記録）</p>`);
+  }else if(type==='t'){
+    await trustPick();
+  }else if(type==='e'){
+    addGenki(1);seGood();
+    const txt=['まちの人にあいさつしたら笑顔が返ってきた！','道ばたのゴミをひろったよ。えらい！','ねこと友だちになった。まちっていいな。','季節の風がきもちいい。すこし元気が出た！'][Math.floor(Math.random()*4)];
+    await popup('🎁 イベントマス！',`<p style="text-align:center;font-weight:800;line-height:1.9">${txt}</p><p style="text-align:center;font-weight:900;color:var(--leaf-deep);margin-top:6px">元気度 +1（きちょうな回復！）</p>`);
+  }else if(type==='c'){
+    G.tired=[];G.hintOnce=true;addGenki(2);seGood();
+    await popup('🏠 市民活動推進センター！',`<div class="pearu-say">${pearuSVG('cheer',44)}<div class="pearu-bubble">${F('まちの相談窓口（アクション3）に立ち寄ったよ！<b>おやすみ中のパートナーが全員復帰</b>＋<b>次の挑戦におすすめ表示</b>＋元気度+2！')}</div></div>`);
+  }else if(type==='x'){
+    const id=E_IDS[Math.floor(Math.random()*E_IDS.length)];
+    await gainExpert(id,'🎓 専門家マス！','まちで専門家に出会った！');
+  }else if(type==='h'){
+    G.hojokin=true;seGood();
+    await popup('💰 補助金マス！',`<div class="pearu-say">${pearuSVG('happy',44)}<div class="pearu-bubble">${F('市役所の{補助金|ほじょきん}制度（アクション17）を活用できるよ！<b>次の協働の成果に きずな+1pt</b>がつく！')}</div></div>`);
+  }
+}
+async function gainExpert(id,title,lead){
+  const e=EXPERTS[id];
+  if(G.hand.length<2){
+    G.hand.push(id);zukanAdd('E',id);seBest();renderHUD();
+    await popup(title,`<p style="text-align:center;font-weight:800">${lead}</p>
+      <div style="display:flex;justify-content:center;margin-top:8px"><div class="e-card" style="width:120px;cursor:default">${e.art}<div class="e-name">${F(e.name)}</div><div class="e-desc">${F(e.desc)}</div></div></div>
+      <p style="text-align:center;font-size:11px;font-weight:700;color:var(--soil-light);margin-top:8px">カードは1回使い切り。手札は2枚まで！</p>`);
+  }else{
+    // 手札がいっぱい：入れ替え選択
+    await new Promise(res=>{
+      openSheet(`<div class="sheet-grip"></div><h2><span class="pre">手札がいっぱい！</span>🎓 ${F(e.name)}と出会った</h2>
+        <p style="text-align:center;font-size:12px;font-weight:700;margin-top:8px">入れかえるカードを選んでね（選ばなければ見送り）</p>
+        <div class="expert-grid" id="swap-grid"></div>
+        <div class="sheet-actions"><button class="btn ghost" id="swap-skip">今回は見送る</button></div>`);
+      const grid=$('swap-grid');
+      G.hand.forEach((hid,idx)=>{
+        const d=document.createElement('div');d.className='e-card';
+        d.innerHTML=`${EXPERTS[hid].art}<div class="e-name">${F(EXPERTS[hid].name)}</div><div class="e-desc">これを手放す</div>`;
+        d.addEventListener('click',()=>{seTap();G.hand[idx]=id;zukanAdd('E',id);renderHUD();closeSheet();res();});
+        grid.appendChild(d);
+      });
+      $('swap-skip').addEventListener('click',()=>{seTap();closeSheet();res();});
+    });
+  }
+}
+function trustPick(){
+  return new Promise(res=>{
+    openSheet(`<div class="sheet-grip"></div><h2><span class="pre">つながりマス</span>🤝 だれと{仲良|なかよ}くなる？</h2>
+      <div class="pearu-say">${pearuSVG('happy',44)}<div class="pearu-bubble">${F('ふだんの「顔の見える関係」が協働の力に！ハート2つで、その人との協働がパワーアップ（○→◎）するよ。きずな+1pt！')}</div></div>
+      <div class="partner-grid" id="trust-grid"></div>`);
+    const grid=$('trust-grid');
+    P_IDS.forEach(pid=>{
+      const p=PARTNERS[pid];
+      const d=document.createElement('div');d.className='p-card';
+      d.innerHTML=`${PARTNER_ART[pid]}<div class="p-name">${p.name}</div><div class="p-role" style="background:${p.color}">${F(p.role)}</div><div class="p-trust">${'♥'.repeat(G.trust[pid])||'　'}</div>`;
+      d.addEventListener('click',()=>{
+        seGood();G.trust[pid]=Math.min(3,G.trust[pid]+1);zukanAdd('P',pid);addKizuna(1);
+        closeSheet();say(`${p.name}と仲良くなった！ ${'♥'.repeat(G.trust[pid])}`,'happy');res();
+      });
+      grid.appendChild(d);
+    });
+  });
+}
+
+/* ====================== 行動フェイズ ====================== */
+function challengeable(t){
+  const d=t.kind==='M'?MISSIONS.find(m=>m.id===t.id):SMALLS.find(s=>s.id===t.id);
+  return !d.expert || G.hand.includes(d.expert);
+}
+function startAction(){
+  if(!G||G.over)return;
+  G.phase='action';
+  $('action-row').style.display='flex';
+  const can=G.activeTasks.some(challengeable);
+  $('btn-challenge').disabled=!can;
+  const locked=G.activeTasks.length&&!can;
+  if(locked) say('うーん、いま挑戦できる課題は<b class="warn">専門家が必要</b>みたい。「専門家をさがす」か、休むしかない…！','worry');
+  else if(G.activeTasks.length) say('行動フェイズ！下のトレイから課題を選ぶか、ボタンで行動してね。','normal');
+  else say('いまは課題がない。…でも自然減は止まらないよ。先の準備（専門家さがし）もアリかも？','normal');
+  saveGame();
+}
+function endActionUI(){$('action-row').style.display='none';}
+
+/* 課題詳細＆パートナー選択 */
+function openTaskList(){
+  if(G.phase!=='action')return;
+  let html=`<div class="sheet-grip"></div><h2><span class="pre">どれにちょうせんする？</span>🗺️ まちの課題</h2>`;
+  G.activeTasks.forEach(t=>{
+    const isM=t.kind==='M';
+    const d=isM?MISSIONS.find(m=>m.id===t.id):SMALLS.find(s=>s.id===t.id);
+    const lock=d.expert&&!G.hand.includes(d.expert);
+    html+=`<div class="task-card" data-open="${t.id}" style="cursor:pointer;${isM?'border-color:var(--gold);background:#FFFBEF':''}">
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="font-size:34px">${d.icon}</div>
+        <div><div style="font-family:var(--font-disp);font-weight:900;font-size:14.5px;line-height:1.4">${F(d.name)}</div>
+        <div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap">
+          ${isM?`<span class="chip" style="background:#FDEBC0;color:#B9852A">★ミッション ⏳${Math.max(0,deadlineLeft(t))}か月</span>`:isKojire(t)?'<span class="chip" style="background:#F8DBD7;color:var(--bad)">こじれ中（最大○）</span>':`<span class="chip">${d.field}</span>`}
+          ${d.expert?`<span class="chip" style="background:#E8E2F2;color:#6B5B95">${lock?'🔒':'🎓'}要 ${EXPERTS[d.expert].name}</span>`:''}
+        </div></div></div></div>`;
+  });
+  openSheet(html+`<div class="sheet-actions"><button class="btn ghost" onclick="closeSheet()">とじる</button></div>`);
+  $('sheet').querySelectorAll('[data-open]').forEach(el=>el.addEventListener('click',()=>{seTap();openTaskDetail(el.dataset.open);}));
+}
+function openTaskDetail(id){
+  if(G.phase!=='action')return;
+  const t=G.activeTasks.find(x=>x.id===id);if(!t)return;
+  const isM=t.kind==='M';
+  const d=isM?MISSIONS.find(m=>m.id===id):SMALLS.find(s=>s.id===id);
+  const lock=d.expert&&!G.hand.includes(d.expert);
+  const koji=isKojire(t);
+  const fore=isM?SMALLS.filter(s=>(s.fore||[]).includes(id)&&G.solvedS.includes(s.id)):[];
+  let html=`<div class="sheet-grip"></div><h2><span class="pre">${isM?'★ 大ミッション':'課題'}</span>${d.icon} ${F(d.name)}</h2>
+    <div class="task-desc">${F(d.desc)}</div>`;
+  if(d.expert){
+    const e=EXPERTS[d.expert];
+    html+=`<div class="pearu-say">${pearuSVG(lock?'worry':'cheer',44)}<div class="pearu-bubble">${F(lock
+      ?`この課題には<b>「${e.name}」のカードが必要</b>だよ！「専門家をさがす」（1ターン）か、専門家マスで手に入れよう。`
+      :`「${e.name}」のカードを持ってるね！挑戦すると<b>カードを1枚使う</b>よ（使い切り）。`)}</div></div>`;
+  }
+  if(koji) html+=`<div class="pearu-say">${pearuSVG('worry',44)}<div class="pearu-bubble">${F('発生から時間がたって<b>こじれてる</b>…。もう◎大成功は出せない（最大○）。それでも放置よりずっといい、早く手を打とう！')}</div></div>`;
+  if(fore.length) html+=`<div class="pearu-say">${pearuSVG('cheer',44)}<div class="pearu-bubble">${F(`先に「${fore[0].name}」を解決してあるから判定が<b>1ランクアップ</b>！`)}</div></div>`;
+  html+=`<div class="pearu-say">${pearuSVG('normal',44)}<div class="pearu-bubble">${F(isM&&!d.single?'大ミッションは<b>2人</b>と協働！だれとだれの「得意」が合いそう？':'だれと{協働|きょうどう}する？「得意」をヒントに選ぼう！')}</div></div>
+    <div class="partner-grid" id="pick-grid"></div>
+    ${!isM?`<div style="text-align:center;margin-top:8px"><span class="solo-link" id="solo-link">ひとりでがんばる（解決はできる・きずな0pt）</span></div>`:''}
+    <div class="sheet-actions">
+      <button class="btn green" id="btn-go" ${lock?'':'disabled'}>${lock?'🔒 専門家が必要':'🤝 協働スタート！'}</button>
+      <button class="btn ghost" onclick="closeSheet()">やめる</button>
+    </div>`;
+  openSheet(html);
+  if(lock){$('btn-go').disabled=true;return;}
+  const need=isM&&!d.single?2:1;
+  const sel=new Set();
+  const grid=$('pick-grid');
+  const showHint=G.easy||G.hintOnce;
+  P_IDS.forEach(pid=>{
+    const p=PARTNERS[pid];
+    const tired=G.tired.includes(pid);
+    const card=document.createElement('div');
+    card.className='p-card'+(showHint&&d.best.includes&&d.best.includes(pid)||showHint&&d.best===pid?' hint':'')+(tired?' tired':'');
+    card.dataset.pid=pid;
+    card.innerHTML=`${PARTNER_ART[pid]}<div class="p-name">${p.name}</div><div class="p-role" style="background:${p.color}">${F(p.role)}</div><div class="p-sub">得意：${F(p.strong)}</div><div class="p-trust">${'♥'.repeat(G.trust[pid])||'　'}</div>`;
+    if(!tired)card.addEventListener('click',()=>{
+      seTap();
+      if(sel.has(pid)){sel.delete(pid);card.classList.remove('selected');}
+      else{
+        if(sel.size>=need){const first=sel.values().next().value;sel.delete(first);grid.querySelectorAll('.p-card').forEach(c=>{if(c.dataset.pid===first)c.classList.remove('selected');});}
+        sel.add(pid);card.classList.add('selected');
+      }
+      $('btn-go').disabled=sel.size!==need;
+    });
+    grid.appendChild(card);
+  });
+  $('btn-go').addEventListener('click',()=>{closeSheet();resolveChallenge(t,d,[...sel]);});
+  const solo=$('solo-link');
+  if(solo)solo.addEventListener('click',()=>{closeSheet();resolveChallenge(t,d,null);});
+}
+
+/* ====================== 判定（v1.4） ====================== */
+function judge(t,d,picked){
+  const isM=t.kind==='M';
+  const isExpert=!!d.expert;
+  if(picked===null) return {rank:'solo',genki:0,kizuna:0};
+  const set=new Set(picked);
+  const norm=v=>Array.isArray(v)?v:[v];
+  const eq=v=>{const a=norm(v);return a.length===set.size&&a.every(x=>set.has(x));};
+  let rank=eq(d.best)?'best':eq(d.rel)?'rel':'fail';
+  if(rank==='rel'&&isM){
+    if(SMALLS.some(s=>(s.fore||[]).includes(d.id)&&G.solvedS.includes(s.id)))rank='best';
+  }
+  if(rank==='rel'&&picked.some(p=>G.trust[p]>=2))rank='best';
+  if(rank==='best'&&isKojire(t))rank='rel';      // 旬切れは最大○
+  let genki=0,kizuna=0;
+  if(rank==='fail'){
+    if(isM){genki=(d.id==='M1'&&!t.failedOnce)?0:-8;}
+    else genki=-3;
+  }else{
+    if(rank==='best')genki=2;                     // 回復例外①
+    if(isM)kizuna=d.pt;
+    else kizuna=rank==='best'?(isExpert?4:3):rank==='rel'?1:0;
+    if(kizuna>0&&G.hojokin)kizuna+=1;
+  }
+  return {rank,genki,kizuna};
+}
+async function resolveChallenge(t,d,picked){
+  endActionUI();
+  const r=judge(t,d,picked);
+  const isM=t.kind==='M';
+  const success=r.rank!=='fail';
+  const usedHojokin=r.kizuna>0&&G.hojokin;
+  if(usedHojokin){G.hojokin=false;G.log.hojokinUse++;}
+  G.hintOnce=false;
+  if(d.expert)G.hand=G.hand.filter(x=>x!==d.expert);  // カード消費（成否問わず）
+  if(picked)G.tired=[...picked];else G.tired=[];
+  if(success){
+    G.activeTasks=G.activeTasks.filter(x=>x!==t);
+    if(isM){G.solvedM.push(t.id);zukanAdd('M',t.id);}
+    else{G.solvedS.push(t.id);zukanAdd('S',t.id);}
+    (picked||[]).forEach(p=>{zukanAdd('P',p);if(p==='gyosei')G.log.gyoseiCollab++;});
+  }else{
+    if(isM){
+      if(d.id==='M1'&&!t.failedOnce){t.failedOnce=true;}
+      else{G.failCount++;G.activeTasks=G.activeTasks.filter(x=>x!==t);}
+    }else{t.born=Math.max(0,t.born-1);}           // 失敗はこじれを早める
+  }
+  G.log[r.rank==='best'?'best':r.rank==='rel'?'good':r.rank==='solo'?'solo':'fail']++;
+  if(r.genki)addGenki(r.genki);
+  if(r.kizuna)addKizuna(r.kizuna);
+  renderHUD();
+  const info={
+    best:{cls:'s',label:'大成功！！',sub:'みごとな協働！',se:seBest,mood:'cheer'},
+    rel:{cls:'a',label:'成功！',sub:'いいコンビだった！',se:seGood,mood:'happy'},
+    solo:{cls:'c',label:'なんとか解決…',sub:'ひとりの力は、ここまでが限界…',se:seGood,mood:'worry'},
+    fail:{cls:'f',label:'うまくいかなかった…',sub:isM?'みんなの期待にこたえられなかった…':'得意がかみあわなかったみたい',se:seBad,mood:'sad'}
+  }[r.rank];
+  info.se();
+  if(r.rank==='best')confetti();
+  const chars=picked&&success?picked.map(p=>PARTNER_ART[p]).join(''):'';
+  const learn=isM?`<div class="result-learn"><span class="lh">✦ まなびポイント</span>${F(d.learn)}</div>`
+    :r.rank==='fail'?`<div class="result-learn"><span class="lh">✦ ヒント</span>${F('パートナーの「得意」をよく見てみよう。だれの仕事に近い課題かな…？')}</div>`:'';
+  $('result-card').innerHTML=`
+    <div class="result-rank ${info.cls}">${info.label}</div>
+    <p style="font-size:11.5px;font-weight:800;color:var(--soil-light);margin-top:3px">${info.sub}</p>
+    <div class="result-chars ${success?'':'sad'}">${pearuSVG(info.mood,72)}${chars}</div>
+    <div style="font-size:12.5px;font-weight:900">${d.icon} ${F(d.name)}</div>
+    <div class="result-nums">
+      <span class="rn g ${r.genki<0?'minus':''}">${r.genki?'元気度 '+(r.genki>0?'+':'')+r.genki:''}</span>
+      <span class="rn k">${r.kizuna?'きずな +'+r.kizuna+'pt'+(usedHojokin?'（補助金+1込）':''):''}</span>
+    </div>${learn}
+    <div class="sheet-actions"><button class="btn" id="result-ok">OK！</button></div>`;
+  $('scr-result').classList.add('active');
+  await new Promise(res=>$('result-ok').addEventListener('click',()=>{seTap();res();},{once:true}));
+  $('scr-result').classList.remove('active');
+  if(checkGameOver())return;
+  if(isM&&!success&&d.id==='M1'&&t.failedOnce&&G.activeTasks.includes(t)){say('だいじょうぶ、M1はもう一回チャレンジできるよ！','happy');}
+  endTurn();
+}
+function confetti(){
+  const cols=['#F4C95D','#7CA982','#F2A0A0','#A8D3E6','#F7B733'];
+  for(let i=0;i<46;i++){
+    const c=document.createElement('div');c.className='confetti';
+    c.style.left=Math.random()*100+'%';c.style.top='-20px';
+    c.style.background=cols[i%cols.length];
+    c.style.borderRadius=Math.random()>.5?'50%':'3px';
+    c.style.animationDuration=(1.4+Math.random()*1.4)+'s';
+    c.style.animationDelay=(Math.random()*.5)+'s';
+    $('app').appendChild(c);setTimeout(()=>c.remove(),3200);
+  }
+}
+/* 専門家をさがす（1ターン消費） */
+function openSearchExpert(){
+  if(G.phase!=='action')return;
+  openSheet(`<div class="sheet-grip"></div><h2><span class="pre">1ターンつかって</span>🔍 専門家をさがす</h2>
+    <div class="pearu-say">${pearuSVG('normal',44)}<div class="pearu-bubble">${F('{市民活動推進|しみんかつどうすいしん}センターに相談して、好きな専門家カードを<b>確実に1枚</b>もらえるよ。そのかわり今月の挑戦はおやすみ。段取りも協働のうち！')}</div></div>
+    <div class="expert-grid" id="search-grid"></div>
+    <div class="sheet-actions"><button class="btn ghost" onclick="closeSheet()">やめる</button></div>`);
+  const grid=$('search-grid');
+  E_IDS.forEach(id=>{
+    const e=EXPERTS[id];
+    const d=document.createElement('div');d.className='e-card';
+    d.innerHTML=`${e.art}<div class="e-name">${F(e.name)}</div><div class="e-desc">${F(e.desc)}</div>`;
+    d.addEventListener('click',async()=>{
+      seTap();closeSheet();endActionUI();
+      await gainExpert(id,'🔍 専門家に出会えた！','センターの紹介で…');
+      say('いい出会いだった！…でも今月はこれでおしまい。','normal');
+      endTurn();
+    });
+    grid.appendChild(d);
+  });
+}
+
+/* ====================== ターン終了・ゲームオーバー ====================== */
+function endTurn(){
+  if(!G||G.over)return;
+  // 放置ペナルティ
+  let idle=0;
+  G.activeTasks.filter(t=>t.kind==='S').forEach(t=>{idle+=isKojire(t)?3:2;});
+  if(G.easy)idle=Math.floor(idle/2);
+  // 自然減（かんたんは2ターンに1回）
+  let natural=(G.easy&&G.turn%2===0)?0:1;
+  const total=idle+natural;
+  if(total>0){
+    addGenki(-total);seHit();
+    say(`ターン終了…放置の影響 <b class="warn">−${idle}</b>＋無関心の波 <b class="warn">−${natural}</b>。まちの元気が削られていく…`,'worry');
+  }
+  if(checkGameOver())return;
+  G.turn++;
+  G.phase='roulette';
+  $('roulette-hint').style.display='block';
+  saveGame();
+  setTimeout(()=>{ if(!G.over&&G.phase==='roulette') say('ルーレットを回して、次へ進もう！','normal'); },1700);
+}
+function checkGameOver(){
+  if(!G||G.over)return false;
+  const smalls=G.activeTasks.filter(t=>t.kind==='S').length;
+  const limit=G.easy?8:6;
+  let cause=null;
+  if(G.genki<=0)cause={t:'まちのみんなが、地域に無関心になってしまった…',icon:'🥀',hint:'放置ペナルティが元気度をけずるよ。課題は<b>早く・正しい相手と</b>解決して「出血」を止めよう！'};
+  else if(smalls>=limit)cause={t:'課題がパンクして、まちが回らなくなった…',icon:'😵',hint:'課題は<b>'+limit+'個たまったらゲームオーバー</b>。たまる前に、毎ターンこつこつ解決しよう！'};
+  else if(G.failCount>=3)cause={t:'まちの信頼を失ってしまった…',icon:'💔',hint:'ミッションは<b>期限と正しいペア選び</b>が命。専門家カードの準備も忘れずに！'};
+  if(!cause)return false;
+  G.over=true;clearSave();
+  gameOver(cause);
+  return true;
+}
+async function gameOver(cause){
+  endActionUI();closeSheet();$('scr-result').classList.remove('active');seBad();
+  await wait(900);
+  const scr=$('scr-end');
+  scr.className='screen active lose';
+  scr.innerHTML=`
+    <div style="font-size:54px;margin-top:18px">${cause.icon}</div>
+    <h2 class="end-title">ゲームオーバー</h2>
+    <p style="font-weight:800;font-size:13.5px;margin-top:8px;line-height:1.9">${F(cause.t)}</p>
+    <div class="result-chars sad" style="margin-top:6px">${pearuSVG('sad',84)}</div>
+    <div class="end-summary">
+      <div class="end-row"><span>たどりついた月</span><b>${MONTHS[G.month].label}（${G.pos}マス目）</b></div>
+      <div class="end-row"><span>のこり元気度</span><b>${G.genki}</b></div>
+      <div class="end-row"><span>きずなポイント</span><b style="color:var(--kizuna)">${G.kizuna}pt</b></div>
+      <div class="end-row"><span>解決した課題</span><b>${G.solvedS.length}件／ミッション${G.solvedM.length}件</b></div>
+    </div>
+    <div class="end-real"><h3>🍐 ペアルから、さいごのヒント</h3>${F(cause.hint)}<br>${F('協働は「だれと組むか」と「いつやるか」。次はきっと、春までたどりつける！')}</div>
+    <div class="sheet-actions" style="margin-top:18px">
+      <button class="btn" id="go-retry">🔁 もういちど挑戦！</button>
+      <button class="btn ghost" id="go-title">タイトルへ</button>
+    </div>`;
+  $('go-retry').addEventListener('click',()=>{seTap();restart();});
+  $('go-title').addEventListener('click',()=>{seTap();location.reload();});
+}
+
+/* ====================== ゴール・エンディング ====================== */
+function calcStars(kizuna,missions,survived){
+  if(!survived)return 0;
+  if(kizuna>=50&&missions>=5)return 3;
+  if(kizuna>=35)return 2;
+  return 1;
+}
+async function reachGoal(){
+  endActionUI();
+  if(G.genki<1){checkGameOver();return;}   // 先にover化しない（フリーズ防止）
+  G.over=true;clearSave();
+  seBest();confetti();
+  say('ゴール！！1年間、まちを守りぬいたんだ…！','cheer');
+  await wait(1600);
+  ending();
+}
+function ending(){
+  const stars=calcStars(G.kizuna,G.solvedM.length,true);
+  const titles=['','まちを守りぬいた人','協働マスター','鎌ケ谷のヒーロー'];
+  const prevBest=bestPt();
+  const newBest=G.kizuna>prevBest;
+  if(newBest)try{localStorage.setItem(BEST_KEY,String(G.kizuna));}catch(e){}
+  // 4つの未来像メーター
+  const mirai=[
+    {l:'未来像1<br>地域全体の連携',v:Math.min(100,G.log.best*14)},
+    {l:'未来像2<br>多くの人の参加',v:Math.min(100,(G.solvedS.length+G.solvedM.length+G.log.mameGot)*7)},
+    {l:'未来像3<br>団体の組織力',v:Math.min(100,Object.values(G.trust).reduce((a,b)=>a+b,0)*12)},
+    {l:'未来像4<br>行政の支援体制',v:Math.min(100,(G.log.gyoseiCollab+G.log.hojokinUse)*22)}
+  ];
+  const scr=$('scr-end');
+  scr.className='screen active';
+  scr.innerHTML=`
+    <p style="font-family:var(--font-disp);font-weight:900;letter-spacing:.3em;color:var(--pear-deep);margin-top:6px">🌸 CLEAR 🌸</p>
+    <div class="end-stars">${[1,2,3].map(i=>`<span class="end-star ${i<=stars?'lit':''}">⭐</span>`).join('')}</div>
+    <h2 class="end-title">1年間、まちを守りぬいた！</h2>
+    <div class="end-grade">称号：${titles[stars]}</div>
+    ${newBest?`<div class="end-best">🏅 きずな自己ベスト更新！ ${prevBest}pt → ${G.kizuna}pt</div>`:''}
+    <div class="result-chars" style="margin-top:10px">${pearuSVG('cheer',80)}${Object.keys(PARTNERS).filter(p=>G.trust[p]>0||G.log.best>0).slice(0,3).map(p=>PARTNER_ART[p]).join('')}</div>
+    <div class="end-summary">
+      <div class="end-row"><span>のこり元気度</span><b>${G.genki}${G.genki<=15?'（ギリギリの生還…！）':''}</b></div>
+      <div class="end-row"><span>きずなポイント</span><b style="color:var(--kizuna)">${G.kizuna}pt${newBest?' 🏅':''}</b></div>
+      <div class="end-row"><span>解決した課題</span><b>${G.solvedS.length}件</b></div>
+      <div class="end-row"><span>大ミッション</span><b>${G.solvedM.length}／5件</b></div>
+      <div class="end-row"><span>協働の内訳</span><b>◎${G.log.best}・○${G.log.good}・単独${G.log.solo}</b></div>
+    </div>
+    <div class="mirai"><h3>🌳 きみが育てた「4つの未来像」（アクションプラン22）</h3>
+      ${mirai.map(m=>`<div class="mirai-row"><div class="ml">${m.l}</div><div class="mirai-bar"><div class="mirai-fill" data-v="${m.v}"></div></div></div>`).join('')}
+    </div>
+    <div class="end-real"><h3>🍐 ほんとうの鎌ケ谷では…</h3>
+      ${F('このゲームの課題は、ぜんぶ現実のまちにもあるもの。そして協働の相談窓口も本当にあるんだ。<b>市民活動推進センター</b>や市役所の<b>市民活動推進課</b>が、きみの「やってみたい」を待ってるよ！')}
+    </div>
+    ${stars<3?`<p style="font-size:11.5px;font-weight:800;color:var(--soil-light);margin-top:12px">★★★への道：きずな50pt以上＋大ミッション5つ達成で「鎌ケ谷のヒーロー」だ！</p>`:''}
+    <div class="sheet-actions" style="margin-top:14px">
+      <button class="btn" id="end-retry">🔁 もういちど あそぶ（ベスト更新に挑戦！）</button>
+      <button class="btn ghost" id="end-zukan">📖 ずかん</button>
+      <button class="btn ghost" id="end-title">タイトルへ</button>
+    </div>`;
+  setTimeout(()=>scr.querySelectorAll('.mirai-fill').forEach(el=>el.style.width=el.dataset.v+'%'),400);
+  $('end-retry').addEventListener('click',()=>{seTap();restart();});
+  $('end-zukan').addEventListener('click',()=>{seTap();openZukan();});
+  $('end-title').addEventListener('click',()=>{seTap();location.reload();});
+}
+
+/* ====================== シート・ポップアップ・ずかん ====================== */
+function openSheet(html){$('sheet').innerHTML=html;$('modal').classList.add('show');}
+function closeSheet(){$('modal').classList.remove('show');}
+function popup(title,bodyHtml){
+  return new Promise(res=>{
+    openSheet(`<div class="sheet-grip"></div><h2>${F(title)}</h2><div style="margin-top:10px">${bodyHtml}</div>
+      <div class="sheet-actions"><button class="btn" id="pop-ok">OK！</button></div>`);
+    $('pop-ok').addEventListener('click',()=>{seTap();closeSheet();res();},{once:true});
+  });
+}
+function openZukan(){
+  const z=zukan();
+  const total=SMALLS.length+MISSIONS.length+P_IDS.length+E_IDS.length+MAME.length;
+  const got=z.S.length+z.M.length+z.P.length+z.E.length+z.mame.length;
+  const scr=$('scr-zukan');
+  let html=`<div class="zukan-head"><h2>📖 かまがや協働ずかん</h2><div class="zukan-rate">達成率 ${Math.round(got/total*100)}%</div></div>`;
+  html+=`<div class="zukan-sec">🤝 協働パートナー（${z.P.length}/${P_IDS.length}）</div><div class="zukan-grid">`+
+    P_IDS.map(id=>z.P.includes(id)?`<div class="z-item">${PARTNER_ART[id]}<div class="z-name">${PARTNERS[id].name}</div></div>`:`<div class="z-item locked"><div class="z-q">?</div><div class="z-name">？？？</div></div>`).join('')+`</div>`;
+  html+=`<div class="zukan-sec">🎓 専門家カード（${z.E.length}/${E_IDS.length}）</div><div class="zukan-grid">`+
+    E_IDS.map(id=>z.E.includes(id)?`<div class="z-item">${EXPERTS[id].art}<div class="z-name">${F(EXPERTS[id].name)}</div></div>`:`<div class="z-item locked"><div class="z-q">?</div><div class="z-name">？？？</div></div>`).join('')+`</div>`;
+  html+=`<div class="zukan-sec">🗺️ 解決した課題（${z.S.length}/${SMALLS.length}）</div><div class="zukan-grid">`+
+    SMALLS.map(s=>z.S.includes(s.id)?`<div class="z-item"><div style="font-size:30px">${s.icon}</div><div class="z-name">${F(s.name)}</div></div>`:`<div class="z-item locked"><div class="z-q">?</div><div class="z-name">？？？</div></div>`).join('')+`</div>`;
+  html+=`<div class="zukan-sec">⭐ 大ミッション（${z.M.length}/${MISSIONS.length}）</div><div class="zukan-grid">`+
+    MISSIONS.map(m=>z.M.includes(m.id)?`<div class="z-item"><div style="font-size:30px">${m.icon}</div><div class="z-name">${F(m.name)}</div></div>`:`<div class="z-item locked"><div class="z-q">?</div><div class="z-name">？？？</div></div>`).join('')+`</div>`;
+  html+=`<div class="zukan-sec">💡 ペアル豆知識（${z.mame.length}/${MAME.length}）</div><div class="zukan-grid">`+
+    MAME.map((m,i)=>z.mame.includes(i)?`<div class="z-item z-mame">${pearuSVG('happy',36)}<div class="z-name">${F(m)}</div></div>`:'').join('')+
+    (z.mame.length?'':'<div class="z-item z-mame"><div class="z-name" style="color:var(--soil-light)">豆知識マスにとまると、ここに記録されるよ！</div></div>')+`</div>`;
+  html+=`<div class="sheet-actions" style="margin-top:20px"><button class="btn" id="zukan-close">もどる</button></div>`;
+  scr.innerHTML=html;scr.classList.add('active');scr.scrollTop=0;
+  $('zukan-close').addEventListener('click',()=>{seTap();scr.classList.remove('active');});
+}
+
+/* ====================== 初期化 ====================== */
+function restart(){
+  closeSheet();
+  ['scr-result','scr-end','scr-zukan'].forEach(id=>$(id).classList.remove('active'));
+  document.querySelectorAll('.confetti,.float-pts').forEach(e=>e.remove());
+  spinning=false;
+  const disc=$('roulette-disc'); if(disc)disc.setAttribute('transform','rotate(0 49 53)');
+  $('roulette-hint').style.display='block';
+  startGame();
+}
+function startGame(){
+  newGame();
+  $('scr-title').classList.remove('active');
+  $('scr-end').classList.remove('active');
+  $('scr-game').classList.add('active');
+  buildBoard();renderHUD();
+  G.phase='intro';
+  (async()=>{
+    await popup('🍐 ようこそ、鎌ケ谷へ！',`<div class="pearu-say">${pearuSVG('cheer',48)}<div class="pearu-bubble">${F('ボク、協働の妖精<b>ペアル</b>！このまちの元気度は、ほうっておくと<b>へるいっぽう</b>…。{協働|きょうどう}の力で課題を解決して「出血」を止めながら、<b>1年後の春のゴールまで生きのびよう</b>！')}</div></div>
+      <p style="text-align:center;font-size:11.5px;font-weight:800;line-height:2;margin-top:8px">💚 元気度0／課題${G.easy?8:6}個パンク／ミッション失敗3回 → ゲームオーバー<br>🤝 協働の成果は「きずなpt」に！自己ベストを目指せ！</p>`);
+    G.phase='roulette';
+    say('まずは<b class="accent">ルーレット</b>をタップ！4月のぼうけんが始まるよ。','happy');
+    saveGame();
+  })();
+}
+function resumeGame(){
+  $('scr-title').classList.remove('active');
+  $('scr-game').classList.add('active');
+  easyMode=G.easy;
+  buildBoard();renderHUD();
+  G.phase='roulette';G.over=false;
+  say('おかえり！つづきから再開だよ。ルーレットをタップ！','happy');
+}
+function init(){
+  $('title-pearu').innerHTML=pearuSVG('happy',190);
+  buildRoulette();
+  const bp=bestPt();
+  if(bp>0){$('best-pill').style.display='inline-flex';$('best-num').textContent=bp;}
+  $('tg-easy').addEventListener('click',e=>{seTap();easyMode=!easyMode;e.target.classList.toggle('on',easyMode);e.target.textContent=easyMode?'むずかしさ：かんたん':'むずかしさ：ふつう';});
+  $('tg-furi').addEventListener('click',e=>{seTap();furiOn=!furiOn;document.body.classList.toggle('no-furi',!furiOn);e.target.classList.toggle('on',furiOn);e.target.textContent=furiOn?'ふりがな：ON':'ふりがな：OFF';});
+  $('tg-zukan-t').addEventListener('click',()=>{seTap();openZukan();});
+  $('btn-zukan-g').addEventListener('click',()=>{seTap();openZukan();});
+  $('btn-start').addEventListener('click',()=>{
+    seTap();
+    if(loadGame()&&G&&!G.over&&G.pos<95){
+      openSheet(`<div class="sheet-grip"></div><h2>つづきがあるよ！</h2>
+        <p style="text-align:center;font-weight:800;margin-top:8px">${MONTHS[monthOf(G.pos)].label}・元気度${G.genki}・きずな${G.kizuna}pt</p>
+        <div class="sheet-actions"><button class="btn" id="res-go">つづきから</button><button class="btn ghost" id="res-new">さいしょから</button></div>`);
+      $('res-go').addEventListener('click',()=>{seTap();closeSheet();resumeGame();});
+      $('res-new').addEventListener('click',()=>{seTap();closeSheet();clearSave();startGame();});
+    }else startGame();
+  });
+  $('btn-challenge').addEventListener('click',()=>{seTap();openTaskList();});
+  $('btn-search').addEventListener('click',()=>{seTap();openSearchExpert();});
+  $('btn-rest').addEventListener('click',()=>{
+    if(G.phase!=='action')return;
+    seTap();endActionUI();
+    const cost=G.easy?1:3;
+    addGenki(-cost);
+    say(`今月はひとやすみ…。まちの停滞で <b class="warn">−${cost}</b>。`,'worry');
+    if(!checkGameOver())endTurn();
+  });
+  $('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&(!G||G.phase!=='action'||true)){/* シート外タップは詳細系のみ閉じる */ if(e.target.id==='modal'&&$('sheet').querySelector('#pop-ok')===null&&$('sheet').querySelector('#btn-go')!==null)closeSheet();}});
+  window.addEventListener('resize',()=>{if(G&&$('scr-game').classList.contains('active'))cameraTo(G.pos,false);});
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
